@@ -1,6 +1,6 @@
 // Network-first for our own files so an edit/deploy is never stuck behind a stale cache;
 // the cache is only a fallback when offline.
-const CACHE_NAME = 'spliteasy-shell-v31';
+const CACHE_NAME = 'spliteasy-shell-v33';
 const APP_SHELL = ['./', './index.html', './style.css', './app.js', './supabase-config.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', event => {

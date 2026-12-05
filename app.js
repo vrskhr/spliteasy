@@ -1416,7 +1416,6 @@ function init() {
   $('navAccount').addEventListener('click', () => { if (confirm(`Sign out of ${me?.email || 'SplitEasy'}?`)) signOut(); });
   $('openExpense').addEventListener('click', openExpenseForm);
   // "Scan bill" under "Add expense": open the form and go straight to choosing the bill photo.
-  $('openScan').addEventListener('click', () => openScanModal(true));
   $('navAdd').addEventListener('click', openExpenseForm);
   $('groupForm').addEventListener('submit', createGroup);
   $('friendForm').addEventListener('submit', addFriend);
