@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=32">
+  <link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
   <!-- ============ Sign in / sign up ============ -->
@@ -101,6 +101,10 @@
           <div class="ai-row"><input id="aiText" maxlength="300" placeholder="e.g. Dinner 1200 paid by me, split with Anurag" autocomplete="off"><button id="aiFill" class="button soft small" type="button">Fill</button></div>
         </label>
         <p id="aiNote" class="hint" hidden></p>
+      </div>
+      <div class="scan-box">
+        <button id="scanBtn" class="button soft small" type="button">📷 Scan a bill</button>
+        <span class="hint">Opens the bill scanner: the AI lists the items, then you tick who shared each one.</span>
       </div>
       <label class="field">What was it for?<input id="xDesc" maxlength="120" placeholder="e.g. Monthly rent" required></label>
       <label class="field">Group<select id="xGroup" required></select></label>
@@ -194,7 +198,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js?v=32"></script>
-  <script src="app.js?v=32"></script>
+  <script src="supabase-config.js?v=31"></script>
+  <script src="app.js?v=31"></script>
 </body>
 </html>

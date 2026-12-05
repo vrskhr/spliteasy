@@ -1446,6 +1446,7 @@ function init() {
   $('xSplit').addEventListener('input', updateShares);
   $('xSplit').addEventListener('change', updateShares);
   $('xSplit').addEventListener('click', itemsClick);
+  $('scanBtn').addEventListener('click', () => openScanModal(true));
   $('billFile').addEventListener('change', () => scanFileChosen($('billFile').files[0]));
   $('billBody').addEventListener('click', scanClick);
   $('billBody').addEventListener('input', scanChange);
