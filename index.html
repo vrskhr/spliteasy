@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=29">
+  <link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
   <!-- ============ Sign in / sign up ============ -->
@@ -104,10 +104,8 @@
       </div>
       <div class="scan-box">
         <button id="scanBtn" class="button soft small" type="button">📷 Scan a bill</button>
-        <input id="scanFile" type="file" accept="image/*" hidden>
-        <span class="hint">Upload a photo of a bill. The AI lists the items, then you tick who shared each one.</span>
+        <span class="hint">Opens the bill scanner: the AI lists the items, then you tick who shared each one.</span>
       </div>
-      <p id="scanNote" class="hint" hidden></p>
       <label class="field">What was it for?<input id="xDesc" maxlength="120" placeholder="e.g. Monthly rent" required></label>
       <label class="field">Group<select id="xGroup" required></select></label>
       <div class="two">
@@ -126,6 +124,15 @@
       <img id="xPreview" class="receipt-preview" alt="Selected bill preview" hidden>
       <button id="xSave" class="button primary full" type="submit">Save expense</button>
     </form>
+  </div>
+
+  <!-- ============ Scan a bill (its own screen) ============ -->
+  <div class="modal-backdrop" id="billModal" role="dialog" aria-modal="true" aria-labelledby="billTitle" hidden>
+    <div class="modal wide">
+      <div class="modal-head"><div><h2 id="billTitle">Scan a bill</h2><p>Upload the bill, then tick who shared each item.</p></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+      <input id="billFile" type="file" accept="image/*" hidden>
+      <div id="billBody"></div>
+    </div>
   </div>
 
   <!-- ============ New group ============ -->
@@ -191,7 +198,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js?v=29"></script>
-  <script src="app.js?v=29"></script>
+  <script src="supabase-config.js?v=31"></script>
+  <script src="app.js?v=31"></script>
 </body>
 </html>

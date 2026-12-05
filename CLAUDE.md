@@ -49,7 +49,7 @@ Per member: `+= amount` if they paid, `-= share` per share. `groupNet()` is per 
 
 ## App behaviour (for orientation)
 - Pages: Overview (hero balance, owed/owe, groups, people to settle, scrollable Recent activity), Your groups, Group detail (expenses, balances, suggested payments + "Mark paid", Invite link, + Add a friend), All expenses, Friends, **Friend detail** (click a friend → their balance and every shared transaction).
-- **Scan a bill (v2)**: `scanBill()` shrinks the photo (`shrinkImage`), calls `ai-bill`, `applyBill()` switches the form to the **By item** mode (`xMode === 'items'`): `renderItems`, `syncBill`, `computeBill`, `updateItemTotals`, `itemsClick`. Each item is split equally among the people ticked on it (`equalShares`); tax+tip are shared by largest-remainder in proportion to each person's item subtotal, so shares always sum exactly to the total. `#xAmount` is read-only in this mode. It saves through the existing `create_expense` RPC (exact shares), so no schema change.
+- **Scan a bill (v2)**: The **Scan bill** screen (`#billModal`, state `scan`): `openScanModal` → `scanFileChosen` (shrinks the photo with `shrinkImage`, calls `ai-bill`) → `renderScan` draws an items × people grid (checkbox per person per item), `syncScan`/`updateScanTotals` keep totals live, `scanClick`/`scanChange` handle events, `saveScan` saves. The form's **By item** mode (`xMode === 'items'`: `renderItems`, `syncBill`, `updateItemTotals`, `itemsClick`) is the manual version. Both use `computeBill(src, ids)`. Each item is split equally among the people ticked on it (`equalShares`); tax+tip are shared by largest-remainder in proportion to each person's item subtotal, so shares always sum exactly to the total. `#xAmount` is read-only in this mode. It saves through the existing `create_expense` RPC (exact shares), so no schema change.
 - Add expense: group/paid-by dropdowns have "＋ Add group…" / "＋ Add person…"; live per-person amounts; AI "Describe it" box; optional receipt photo.
 - Chat panel (bottom-right 💬): **Group chat** tab and **✨ Ask AI** tab. AI answers render Markdown (safe `md()` renderer). Add/rename proposals appear as cards and nothing is saved until the user presses Confirm.
 - The client snaps near-miss names in AI answers to real member names (`fixNames`); the prompt also forbids changing names.
@@ -62,7 +62,7 @@ Per member: `+= amount` if they paid, `-= share` per share. `groupNet()` is per 
 - Schema changes: add a numbered file under `supabase/` (keep it re-runnable) and apply with the Supabase MCP `apply_migration`; keep `schema.sql` history consistent. Deploy functions with `deploy_edge_function`.
 - Render user text with `textContent` or `esc()`; the AI Markdown renderer escapes first.
 - Keep it dependency-free and buildless. Style: 2-space indent, single quotes, small named functions, `$('id')` helper.
-- **Bump cache-busters** when shell files change: `?v=N` on `style.css`/`supabase-config.js`/`app.js` in `index.html` and `CACHE_NAME` in `sw.js` (currently v29).
+- **Bump cache-busters** when shell files change: `?v=N` on `style.css`/`supabase-config.js`/`app.js` in `index.html` and `CACHE_NAME` in `sw.js` (currently v31).
 - AI can only add (propose) and rename/re-date; it never deletes or changes amounts. Every AI write needs an explicit Confirm click.
 
 ## Testing

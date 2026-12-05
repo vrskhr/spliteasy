@@ -6,7 +6,7 @@
 - Sign up / sign in, and stay signed in
 - Groups; add friends **by name** (no account needed) or share an **invite link**
 - Expenses with equal, exact or **by-item** splits, live per-person amounts, and optional **bill photos** (private storage)
-- **Scan a bill** (new in v2): upload a photo, the AI lists every item and price, and you tick which people shared each item. Tax and tip are shared in proportion to what each person's items cost, and the photo is kept with the expense
+- **Scan a bill** (new in v2): a dedicated screen where you upload a photo, the AI lists every item and price in a grid, and you tick which people shared each item (items × people). Tax and tip are shared in proportion to what each person's items cost, and the photo is kept with the expense
 - Balances, suggested payments with **Mark paid**, and a **friend page** listing every transaction with one person
 - **Group chat** and an **✨ Ask AI** assistant (Groq) that answers questions and can add or rename expenses, but only after you press Confirm
 - Live updates for everyone through Supabase Realtime

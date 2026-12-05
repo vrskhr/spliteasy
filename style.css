@@ -368,3 +368,50 @@ input[readonly] { background: #f1f5ef; color: var(--muted); }
 .add-stack { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .add-stack .button { width: 100%; justify-content: center; white-space: nowrap; }
 .top-actions .button { white-space: nowrap; }
+
+/* Scan bill screen: items x people grid */
+.modal.wide { width: min(100%, 980px); }
+.center { text-align: center; }
+.scan-drop { display: grid; justify-items: center; gap: 4px; width: 100%; margin: 14px 0 6px; padding: 38px 16px; border: 2px dashed #b9d8cb; border-radius: 16px; background: #f4faf7; color: var(--green-deep); font: inherit; cursor: pointer; }
+.scan-drop:hover { background: var(--mint); }
+.scan-drop .drop-icon { font-size: 34px; }
+.scan-drop small { color: var(--muted); }
+.scan-busy { display: grid; justify-items: center; gap: 6px; padding: 24px 0; text-align: center; }
+.scan-busy p { margin: 6px 0 0; font-weight: 600; }
+.scan-thumb { width: 92px; height: 120px; object-fit: cover; border: 1px solid var(--line); border-radius: 10px; cursor: zoom-in; background: #fff; }
+.scan-thumb.big { width: 150px; height: 190px; cursor: default; opacity: .85; }
+.scan-top { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 8px; }
+.scan-meta { flex: 1; min-width: 0; }
+.scan-note { margin: 4px 0 8px; padding: 8px 12px; border-radius: 10px; background: var(--mint); color: var(--green-deep); }
+.grid-help { margin: 8px 0 6px; color: var(--muted); font-size: 12px; }
+.matrix-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.matrix { width: 100%; border-collapse: collapse; font-size: 13px; }
+.matrix th, .matrix td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; }
+.matrix tfoot td { border-bottom: 0; }
+.matrix .c-item { position: sticky; left: 0; z-index: 1; min-width: 170px; text-align: left; background: #fff; padding-left: 10px; }
+.matrix thead th { background: #fafcf9; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.matrix .c-price { min-width: 92px; }
+.matrix .c-who { min-width: 74px; }
+.matrix .c-act { width: 40px; }
+.matrix input.item-name, .matrix input.item-price, .matrix tfoot input { min-height: 38px; padding: 6px 8px; font-size: 14px; }
+.matrix small.per { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+.matrix tr.warn { background: #fff4f1; }
+.matrix tr.warn .c-item { background: #fff4f1; }
+.matrix tr.warn small.per { color: var(--coral); font-weight: 600; }
+.who-head { display: grid; justify-items: center; gap: 2px; border: 0; background: transparent; color: var(--green-deep); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; text-transform: none; letter-spacing: 0; }
+.tick { display: inline-grid; place-items: center; width: 34px; height: 34px; cursor: pointer; }
+.tick input { position: absolute; opacity: 0; width: 34px; height: 34px; margin: 0; cursor: pointer; min-height: 0; }
+.tick span { width: 24px; height: 24px; border: 2px solid #c5d2cb; border-radius: 7px; background: #fff; transition: .12s; }
+.tick input:checked + span { border-color: var(--green); background: var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/16px no-repeat; }
+.tick input:focus-visible + span { outline: 3px solid #1d765e44; }
+.f-row td { color: var(--muted); font-weight: 600; font-size: 12px; }
+.f-total td { font-weight: 700; color: var(--green-deep); background: var(--mint); font-size: 14px; }
+.f-total .c-item { background: var(--mint); }
+.scan-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 2px; }
+@media (max-width: 700px) {
+  .scan-top { flex-direction: column; }
+  .scan-thumb { width: 100%; height: 150px; }
+  .matrix .c-item { min-width: 138px; }
+}
+.matrix .c-item { width: 38%; min-width: 190px; }
+.matrix .c-price { width: 104px; min-width: 96px; }
