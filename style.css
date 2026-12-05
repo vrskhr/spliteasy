@@ -14,6 +14,8 @@ button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 input, select { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 5px; outline: 0; background: #fff; color: var(--ink); font-size: 16px; }
 input:focus, select:focus { border-color: var(--green); box-shadow: 0 0 0 3px #1d765e1a; }
+input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; text-align: left; display: block; }
+input[type=date]::-webkit-date-and-time-value { text-align: left; }
 input[type=checkbox], input[type=radio] { width: auto; min-height: 0; accent-color: var(--green); }
 .eyebrow { margin: 0 0 8px; color: var(--green); font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
 .eyebrow-muted { margin-bottom: 6px; color: var(--muted); font-size: 12px; }
@@ -40,7 +42,7 @@ input[type=checkbox], input[type=radio] { width: auto; min-height: 0; accent-col
 .panel { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 7px; background: var(--white); }
 .auth-panel { padding: 28px; box-shadow: var(--shadow); }
 .auth-panel h2 { margin: 0 0 20px; font: 600 21px 'Space Grotesk', sans-serif; }
-.field { display: grid; gap: 7px; margin: 14px 0; color: #53645d; font-size: 12px; font-weight: 600; }
+.field { min-width: 0; display: grid; gap: 7px; margin: 14px 0; color: #53645d; font-size: 12px; font-weight: 600; }
 .hint { color: var(--muted); font-weight: 400; font-size: 11px; }
 .form-error, .form-success { margin: 13px 0; font-size: 12px; }
 .form-error { color: #b64235; } .form-success { color: var(--green); }
@@ -144,7 +146,8 @@ button.row:hover { background: #fafbf9; }
 .modal-head h2 { margin: 0 0 4px; font: 600 20px 'Space Grotesk', sans-serif; }
 .modal-head p { margin: 0; color: var(--muted); font-size: 12px; }
 .close { border: 0; padding: 0 4px; background: transparent; color: var(--muted); font-size: 26px; line-height: 1; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.two > * { min-width: 0; }
 .seg { display: flex; gap: 8px; margin: 4px 0 10px; }
 .seg button { flex: 1; padding: 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--muted); font-size: 12px; }
 .seg button.on { border-color: var(--green); background: var(--mint); color: var(--green-deep); font-weight: 700; }
