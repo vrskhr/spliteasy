@@ -18,7 +18,7 @@ SplitEasy is a Splitwise-style shared-expense app. People sign in, create **grou
 | `index.html` | Single page: `#authView`, `#appView` (sidebar + topbar + `#page`), mobile bottom nav, modals (`#expenseModal`, `#groupModal`, `#friendModal`, `#setupModal`, `#detailModal`), chat FAB/panel, `#viewer`, `#toast`. Loads supabase-js CDN, `supabase-config.js`, `app.js` as classic scripts with `?v=N` cache-busters. |
 | `app.js` | All client logic (~1,200 lines): auth, data loading, pages, expense form, groups/friends/invites, settle-up, chat, AI, realtime. |
 | `style.css` | All styling (design tokens in `:root`; DM Sans + Space Grotesk; mobile bottom sheets). |
-| `supabase-config.js` | Git-ignored. `window.SPLITEASY_CONFIG = { supabaseUrl, supabaseAnonKey }` (public values only). Copy from `supabase-config.example.js`. |
+| `supabase-config.js` | Committed (public values only). `window.SPLITEASY_CONFIG = { supabaseUrl, supabaseAnonKey }` (public values only). Copy from `supabase-config.example.js`. |
 | `supabase/schema.sql` | Base schema: tables, RLS, RPCs, storage bucket, realtime. |
 | `supabase/002_invites_and_friends.sql` | Invite-code fix, placeholder friends (`add_placeholder_member`, `remove_placeholder_member`, `claim_placeholder`). |
 | `supabase/003_chat.sql` | `messages` table + RLS + realtime. |

@@ -1,8 +1,8 @@
 # Secrets and local config — never commit
+# (supabase-config.js holds only the PUBLIC project URL + publishable key, so it IS committed for GitHub Pages)
 .env
 .env.local
 .env.*.local
-supabase-config.js
 .mcp.json
 .claude/settings.local.json
 

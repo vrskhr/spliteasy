@@ -17,7 +17,7 @@ Project `YOUR_PROJECT_ID` (us-west-2) is already set up. For a fresh project, ru
 4. `supabase/004_update_expense.sql`
 
 Then:
-- Copy `supabase-config.example.js` to `supabase-config.js` (git-ignored) and put in the **Project URL** and **publishable** key (`window.SPLITEASY_CONFIG = { supabaseUrl, supabaseAnonKey }`).
+- Edit `supabase-config.js` and put in the **Project URL** and **publishable** key (public values, committed so GitHub Pages works) (`window.SPLITEASY_CONFIG = { supabaseUrl, supabaseAnonKey }`).
 - Authentication → Providers → Email: turn **Confirm email** off while testing.
 - Authentication → URL Configuration: add your deployed URL and `http://localhost:8080` to Redirect URLs.
 

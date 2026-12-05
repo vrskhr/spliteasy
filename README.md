@@ -14,7 +14,7 @@
 ## Quick start
 1. **Create a Supabase project** at [supabase.com](https://supabase.com/).
 2. In the SQL Editor run, in order: `supabase/schema.sql`, `supabase/002_invites_and_friends.sql`, `supabase/003_chat.sql`, `supabase/004_update_expense.sql`.
-3. Copy `supabase-config.example.js` to `supabase-config.js` and put in your Project URL and **publishable** key (Project Settings → API). This file is git-ignored.
+3. Edit `supabase-config.js` and put in your own Project URL and **publishable** key (Project Settings → API). These two values are public by design; see `supabase-config.example.js`.
 4. Authentication → Providers → Email: turn **Confirm email** off while testing. Add `http://localhost:8080` and your deployed URL to Redirect URLs.
 5. Run locally: `python scripts/dev-server.py`, then open http://localhost:8080.
 
@@ -23,11 +23,14 @@
 2. In Supabase → Edge Functions → Secrets add `GROQ_API_KEY`.
 3. Deploy `supabase/functions/ai-ask` and `supabase/functions/ai-expense` (dashboard, or the Supabase CLI/MCP).
 
+### Deploy to GitHub Pages
+The app is static, so Pages serves it as-is: Settings → Pages → **Deploy from a branch** → `main` / `(root)`. Then add `https://<you>.github.io/<repo>/` to Supabase → Authentication → URL Configuration (Site URL and Redirect URLs).
+
 ### Install on iPhone
 Deploy the folder to any static **HTTPS** host (Netlify, Vercel, GitHub Pages, Cloudflare Pages; no build step), add the URL to Supabase Redirect URLs, open it in Safari, then Share → **Add to Home Screen**.
 
 ## Security
-- Only the **publishable** key belongs in the browser. Never commit the `sb_secret_…` / `service_role` key, your database password or your Groq key. `.env` and `supabase-config.js` are git-ignored; `.env.example` shows the variables.
+- Only the **publishable** key belongs in the browser. Never commit the `sb_secret_…` / `service_role` key, your database password or your Groq key. `.env` is git-ignored; `.env.example` shows the variables.
 - Access is enforced by Postgres row-level security and `security definer` functions. The AI functions verify the signed-in user and never save anything themselves.
 
 ## More docs
