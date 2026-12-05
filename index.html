@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#174e42">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="SplitEasy">
+  <title>SplitEasy | Shared expenses</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=25">
+</head>
+<body>
+  <!-- ============ Sign in / sign up ============ -->
+  <section id="authView" class="auth-wrap">
+    <div class="auth-layout">
+      <div class="auth-intro">
+        <a class="brand dark" href="./"><span class="brand-mark">↗</span> spliteasy</a>
+        <p class="eyebrow">A clearer way to share</p>
+        <h1>Good friends.<br>Clear balances.</h1>
+        <p class="lead">Keep shared bills, bill photos and running balances together, wherever everyone is.</p>
+      </div>
+      <div class="panel auth-panel">
+        <p class="eyebrow">Your account</p>
+        <h2 id="authTitle">Welcome back</h2>
+        <p id="configNotice" class="notice notice-warning" hidden>Connect your Supabase project first. See README.md.</p>
+        <form id="authForm" novalidate>
+          <div id="displayNameField" class="two" hidden>
+            <label class="field">First name<input id="firstName" autocomplete="given-name" maxlength="30" placeholder="Aarav"></label>
+            <label class="field">Last name<input id="lastName" autocomplete="family-name" maxlength="30" placeholder="Kumar"></label>
+          </div>
+          <label class="field">Email<input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+          <label class="field">Password<input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></label>
+          <p id="authError" class="form-error" role="alert" hidden></p>
+          <button id="authSubmit" class="button primary full" type="submit">Sign in</button>
+        </form>
+        <p class="auth-switch"><span id="authSwitchText">New to SplitEasy?</span> <button id="authModeButton" class="text-button" type="button">Create an account</button></p>
+        <div id="legacyBackup" class="legacy-backup" hidden>
+          <p>Previous records are saved only in this browser.</p>
+          <button id="downloadLegacyBackup" class="text-button" type="button">Download a backup</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ App ============ -->
+  <div id="appView" class="app" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="./"><span class="brand-mark">↗</span> spliteasy</a>
+      <div class="side-label">Workspace</div>
+      <nav class="nav" aria-label="Main">
+        <button data-nav="overview" class="active"><span class="nav-icon">◫</span>Overview</button>
+        <button data-nav="groups"><span class="nav-icon">◉</span>Your groups</button>
+        <button data-nav="activity"><span class="nav-icon">⇄</span>All expenses</button>
+        <button data-nav="friends"><span class="nav-icon">♧</span>Friends</button>
+      </nav>
+      <div class="side-spacer"></div>
+      <div class="profile">
+        <div class="avatar" id="meAvatar">?</div>
+        <div class="profile-text"><div class="profile-name" id="meName"></div><div class="profile-email" id="meEmail"></div></div>
+        <button id="signOutButton" class="signout" type="button" title="Sign out">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <header class="topbar">
+        <div><div class="eyebrow-muted" id="todayLabel"></div><h1 id="pageTitle">Your money, in good company.</h1></div>
+        <div class="top-actions">
+          <button id="navAccount" class="button ghost mobile-only" type="button">Sign out</button>
+          <button id="openExpense" class="button primary" type="button"><span class="icon-plus">+</span> Add expense</button>
+        </div>
+      </header>
+      <div id="appNotice" class="notice" role="status" hidden></div>
+      <div id="page"></div>
+    </main>
+  </div>
+
+  <nav id="mobileNav" class="mobile-nav" aria-label="Mobile" hidden>
+    <button data-nav="overview" class="active"><span>◫</span><span>Home</span></button>
+    <button data-nav="groups"><span>◉</span><span>Groups</span></button>
+    <button class="plus" id="navAdd" type="button" aria-label="Add expense"><span>+</span><span>&nbsp;</span></button>
+    <button data-nav="friends"><span>♧</span><span>Friends</span></button>
+    <button data-nav="activity"><span>⇄</span><span>Activity</span></button>
+  </nav>
+
+  <!-- ============ Add expense ============ -->
+  <div class="modal-backdrop" id="expenseModal" role="dialog" aria-modal="true" aria-labelledby="expenseTitle" hidden>
+    <form class="modal" id="expenseForm">
+      <div class="modal-head"><div><h2 id="expenseTitle">Add an expense</h2><p id="xGroupLabel">Keep the group in the loop.</p></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+      <div class="ai-box">
+        <label class="field" style="margin:0">✨ Describe it (AI fills the form)
+          <div class="ai-row"><input id="aiText" maxlength="300" placeholder="e.g. Dinner 1200 paid by me, split with Anurag" autocomplete="off"><button id="aiFill" class="button soft small" type="button">Fill</button></div>
+        </label>
+        <p id="aiNote" class="hint" hidden></p>
+      </div>
+      <label class="field">What was it for?<input id="xDesc" maxlength="120" placeholder="e.g. Monthly rent" required></label>
+      <label class="field">Group<select id="xGroup" required></select></label>
+      <div class="two">
+        <label class="field"><span id="xAmountLabel">Amount ($)</span><input id="xAmount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required></label>
+        <label class="field">Date<input id="xDate" type="date" required></label>
+      </div>
+      <label class="field">Paid by<select id="xPaidBy" required></select></label>
+      <div class="field">Split between</div>
+      <div class="seg" id="xMode"><button type="button" data-mode="equal" class="on">Equally</button><button type="button" data-mode="exact">Exact amounts</button></div>
+      <div id="xSplit" class="split-box"></div>
+      <p id="xSummary" class="split-summary" aria-live="polite"></p>
+      <label class="field">Bill photo (optional)
+        <input id="xReceipt" type="file" accept="image/*">
+        <span class="hint">Take a photo or choose one. Up to 6 MB.</span>
+      </label>
+      <img id="xPreview" class="receipt-preview" alt="Selected bill preview" hidden>
+      <button id="xSave" class="button primary full" type="submit">Save expense</button>
+    </form>
+  </div>
+
+  <!-- ============ New group ============ -->
+  <div class="modal-backdrop" id="groupModal" role="dialog" aria-modal="true" aria-labelledby="groupTitle" hidden>
+    <form class="modal small" id="groupForm">
+      <div class="modal-head"><div><h2 id="groupTitle">New group</h2><p>A trip, a flat, a lunch club…</p></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+      <label class="field">Group name<input id="groupName" maxlength="80" placeholder="e.g. Goa, December" required></label>
+      <button class="button primary full" type="submit">Create group</button>
+    </form>
+  </div>
+
+  <!-- ============ Add a friend by name ============ -->
+  <div class="modal-backdrop" id="friendModal" role="dialog" aria-modal="true" aria-labelledby="friendTitle" hidden>
+    <form class="modal small" id="friendForm">
+      <div class="modal-head"><div><h2 id="friendTitle">Add a friend</h2><p>No account needed. They can claim their name later.</p></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+      <div class="two">
+        <label class="field">First name<input id="friendFirst" maxlength="30" placeholder="Ravi" required autocomplete="off"></label>
+        <label class="field">Last name<input id="friendLast" maxlength="30" placeholder="Sharma" autocomplete="off"></label>
+      </div>
+      <label class="field">Add to group<select id="friendGroup" required></select></label>
+      <button id="friendSave" class="button primary full" type="submit">Add friend</button>
+    </form>
+  </div>
+
+  <!-- ============ One-time database update ============ -->
+  <div class="modal-backdrop" id="setupModal" role="dialog" aria-modal="true" aria-labelledby="setupTitle" hidden>
+    <div class="modal">
+      <div class="modal-head"><div><h2 id="setupTitle">One-time setup needed</h2><p>Adding friends and invite links need a small database update.</p></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+      <ol class="steps">
+        <li><button id="copySql" class="button primary small" type="button">1. Copy the SQL</button></li>
+        <li><a id="openSqlEditor" class="button soft small" target="_blank" rel="noopener" href="https://supabase.com/dashboard/project/xywmsgocrdchctwatlfj/sql/new">2. Open Supabase SQL editor</a></li>
+        <li>3. Paste it in the editor and press <b>Run</b> (it should say “Success”).</li>
+        <li><button id="setupDone" class="button soft small" type="button">4. I ran it — reload</button></li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- ============ Expense details ============ -->
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-label="Expense details" hidden>
+    <div class="modal" id="detailBody"></div>
+  </div>
+
+  <!-- ============ Group chat ============ -->
+  <button id="chatFab" class="chat-fab" type="button" aria-label="Open group chat" hidden>💬<span id="chatBadge" class="chat-badge" hidden>0</span></button>
+  <section id="chatPanel" class="chat-panel" aria-label="Group chat" hidden>
+    <header class="chat-head">
+      <div class="chat-title"><strong>Group chat</strong><select id="chatGroup" aria-label="Choose group"></select></div>
+      <button id="chatClear" class="chat-clear" type="button" title="Clear this chat">Clear</button>
+      <button id="chatClose" class="close" type="button" aria-label="Close chat">×</button>
+    </header>
+    <div class="chat-tabs" role="tablist">
+      <button type="button" role="tab" data-ctab="group" class="on">Group chat</button>
+      <button type="button" role="tab" data-ctab="ai">✨ Ask AI</button>
+    </div>
+    <div id="chatList" class="chat-list" aria-live="polite"></div>
+    <form id="chatForm" class="chat-form">
+      <input id="chatInput" maxlength="1000" placeholder="Message your group…" autocomplete="off" required>
+      <button class="button primary" type="submit" aria-label="Send">Send</button>
+    </form>
+  </section>
+
+  <div class="viewer" id="viewer" hidden><img alt="Bill photo"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js?v=25"></script>
+  <script src="app.js?v=25"></script>
+</body>
+</html>

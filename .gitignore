@@ -1,0 +1,14 @@
+# Secrets and local config — never commit
+.env
+.env.local
+.env.*.local
+supabase-config.js
+.mcp.json
+.claude/settings.local.json
+
+# Tooling / test output
+node_modules/
+.playwright-mcp/
+*.log
+Thumbs.db
+.DS_Store
