@@ -4,9 +4,10 @@ Step-by-step guide to set up, run, use, test, deploy and extend SplitEasy. Archi
 
 ## 1. What you get
 - Sign up / sign in (stays signed in), **groups**, **friends by name** (no account needed) or invite links.
-- **Expenses**: equal or exact split, optional bill photo, live per-person amounts, delete.
+- **Expenses**: equal, exact or by-item split, optional bill photo, live per-person amounts, delete.
+- **Scan a bill** (v2): upload a photo, the AI lists the items, you tick who shared each one.
 - **Balances**, suggested payments with **Mark paid** (settle up), a **friend page** with all your transactions with one person.
-- **Group chat** and an **✨ Ask AI** assistant (answers questions, proposes new expenses or renames; you confirm every change).
+- **Group chat** (with a **microphone** button for voice) and an **✨ Ask AI** assistant (answers questions, proposes new expenses or renames; you confirm every change).
 - Overview dashboard, All expenses feed, installable on iPhone. Amounts are in **US dollars**.
 
 ## 2. One-time Supabase setup
@@ -24,7 +25,7 @@ Then:
 ### AI (Groq) setup
 1. Create a key at console.groq.com.
 2. Supabase → Edge Functions → **Secrets**: add `GROQ_API_KEY` (and optionally `GROQ_MODEL`).
-3. Deploy the functions in `supabase/functions/` (`ai-ask`, `ai-expense`, `ai-bill`) from the dashboard or with the Supabase MCP `deploy_edge_function`. Both require a signed-in user.
+3. Deploy the functions in `supabase/functions/` (`ai-ask`, `ai-expense`, `ai-bill`) from the dashboard or with the Supabase MCP `deploy_edge_function`. All require a signed-in user.
 4. The model is `openai/gpt-oss-120b`. Without the secret the chat shows "AI is not switched on yet…".
 
 ### Secrets — read this
@@ -48,26 +49,32 @@ Open http://localhost:8080. Use this server instead of `python -m http.server`: 
    - Choose the **Group** and **Paid by**. Both dropdowns end with **＋ Add group…** / **＋ Add person…**.
    - **Equally** (tick who shares; amounts show live), **Exact amounts** (must add up), or **By item** (below).
    - Optional bill photo (≤ 6 MB). **Save expense**.
-   - **Scan a bill** has its own screen: press **📷 Scan bill** (top right, under *Add expense*, or inside the Add expense form), pick the group, and choose a photo of the bill. The AI reads it into a **grid: one row per item, one column per person**. Tick the people who shared each item (everyone starts ticked), or tap a person's name at the top of their column to tick/untick everything for them. Edit names and prices, remove items, **+ Add item**, or scan another photo. Enter **Tax / fees** and **Tip**: they are shared in proportion to what each person's items cost. The bottom row **Each person pays** updates live; set the description, date and **Paid by**, then **Save expense**. The bill photo is saved with the expense. An item with nobody ticked is highlighted and blocks saving. You can also choose *Or type the items in by hand*.
+   - **Scan a bill** has its own screen: open **+ Add expense** and press **📷 Scan a bill** at the top of the form, pick the group, and choose a photo of the bill. The AI reads it into a **grid: one row per item, one column per person**. Tick the people who shared each item (everyone starts ticked), or tap a person's name at the top of their column to tick/untick everything for them. Edit names and prices, remove items, **+ Add item**, or scan another photo. Enter **Tax / fees** and **Tip**: they are shared in proportion to what each person's items cost. The bottom row **Each person pays** updates live; set the description, date and **Paid by**, then **Save expense**. The bill photo is saved with the expense. An item with nobody ticked is highlighted and blocks saving. You can also choose *Or type the items in by hand*.
    - **By item** (in the Add expense form) is the same idea without a photo: type the items yourself and tick people for each.
 5. **Balances**: Overview shows what you're owed/owe. In a group, **Suggested payments → Mark paid** records a settlement.
 6. **Friends** → click a person to see their balance and every transaction between you.
 7. Click any expense to see details, the bill photo and **Delete expense** (only the person who added it, or a group admin).
-8. **Chat (💬 bottom-right)**: *Group chat* for messages (you can delete your own; **Clear** removes your messages), *✨ Ask AI* for questions such as "Who owes me the most?", "add coffee 20 paid by me split equally" or "change Misc to Milk". The AI shows a card; nothing is saved until you press **Confirm**.
+8. **Chat (💬 bottom-right)**: tap the **microphone** next to Send to dictate (it turns red while listening; tap again to stop; it never sends by itself; the browser asks for microphone permission the first time, and the button is hidden where speech recognition is unsupported, e.g. Firefox). *Group chat* for messages (you can delete your own; **Clear** removes your messages), *✨ Ask AI* for questions such as "Who owes me the most?", "add coffee 20 paid by me split equally" or "change Misc to Milk". The AI shows a card; nothing is saved until you press **Confirm**.
 9. Changes made by anyone appear live on everyone's screen.
 
 Settling up happens outside the app (cash, bank, UPI); there is no payment processing.
 
-## 5. Put it on your iPhone
+## 5. Branches and deploying (GitHub Pages)
+- `main` is **v1**; `v2-bill-scan` is **v2** (scan a bill, by-item split, mic). They stay separate; nothing is merged unless you decide to.
+- Pages can serve only one branch, so the site is published from a third branch, `gh-pages`: v1 at `https://vrskhr.github.io/spliteasy/` and v2 at `https://vrskhr.github.io/spliteasy/v2/`. One-time: GitHub → Settings → Pages → Branch **gh-pages** / `(root)` → Save.
+- `gh-pages` is a snapshot. After changing `main` or `v2-bill-scan`, rebuild it (ask Claude: "rebuild gh-pages") or the live site stays old.
+- Both versions use the same database and the same sign-in.
+
+## 6. Put it on your iPhone
 Deploy the folder to any static **HTTPS** host (Netlify Drop, Vercel, GitHub Pages, Cloudflare Pages; no build step), add the URL to Supabase Redirect URLs, open it in **Safari** → Share → **Add to Home Screen**.
 
-## 6. Changing the code
+## 7. Changing the code
 - Files: `index.html`, `style.css`, `app.js`, `supabase-config.js`, `sw.js`.
 - After editing shell files bump the `?v=N` query strings in `index.html` **and** `CACHE_NAME` in `sw.js`.
 - DB changes: add a numbered SQL file under `supabase/`, apply it (SQL Editor or Supabase MCP `apply_migration`), and run `get_advisors`.
 - Money is always integer cents (`amount_cents`).
 
-## 7. Testing end to end
+## 8. Testing end to end
 **With the Playwright MCP** (registered in `.mcp.json`, pre-approved in `.claude/settings.local.json`): reload the window, check `/mcp` shows `playwright`, then ask Claude to drive the app at http://localhost:8080.
 
 **Manual checklist**
@@ -75,19 +82,19 @@ Deploy the folder to any static **HTTPS** host (Netlify Drop, Vercel, GitHub Pag
 2. Create group; add friend (duplicate name is rejected).
 3. Add equal expense (shares preview) and exact expense; a bad exact total is blocked.
 4. Balances correct; **Mark paid** → "Everyone is settled up".
-5. Open an expense → delete it.
+5. Open an expense → delete it. Add expense → **📷 Scan a bill** → tick people per item → totals match → Save.
 6. Friends → click a friend → transactions listed.
 7. Invite link → open in a second browser profile, sign up, joins the group and appears live.
-8. Chat: send, receive live, delete own message, Clear.
+8. Chat: send (also try the microphone), receive live, delete own message, Clear.
 9. Ask AI: question, add-expense card → Confirm, rename card → Confirm.
 10. Mobile width (390 px): bottom nav, centre **+**, no horizontal scroll.
 
-Test accounts (`@mailinator.com`) and "QA …" groups remain after automated runs; delete them with SQL when finished.
+Playwright can't use a real microphone or photograph a paper bill; try those by hand. Test accounts (`@mailinator.com`) and "QA …" groups remain after automated runs; delete them with SQL when finished.
 
-## 8. Connect Claude to Supabase (MCP)
+## 9. Connect Claude to Supabase (MCP)
 `.mcp.json` points at the project. In Claude Code run `/mcp`, choose **supabase** → Authenticate. Claude can then inspect tables, run SQL, apply migrations, deploy functions and read advisors.
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 | Symptom | Fix |
 |---|---|
 | Old UI / raw `**` in AI answers | Browser cached old files: Ctrl+Shift+R, use `scripts/dev-server.py`. |
@@ -98,9 +105,12 @@ Test accounts (`@mailinator.com`) and "QA …" groups remain after automated run
 | "I could not read that bill" | Use a clear, straight-on, well-lit photo; make sure `ai-bill` is deployed. |
 | "AI is not switched on yet" | Add the `GROQ_API_KEY` secret and deploy `ai-ask`. |
 | AI rename says needs migration 004 | Run `supabase/004_update_expense.sql`. |
+| Microphone button missing / does nothing | Browser lacks speech recognition (use Chrome/Edge/Safari) or microphone permission was blocked. |
+| `/v2/` shows 404 | Pages is still set to `main`: switch it to the `gh-pages` branch. |
+| Live site missing a new change | `gh-pages` is a snapshot: rebuild it. |
 | Photo upload fails | Image under 6 MB and you must be a group member. |
 | Not live | Realtime enabled for `expenses`, `expense_shares`, `group_members`, `messages`. |
 | `run-sql.js` auth fails | DB password in `.env` is wrong/rotated; update it. |
 
-## 10. Next features
+## 11. Next features
 Percentage/shares splits, AI amount edits, push notifications, 180×180 PNG apple-touch-icon.
