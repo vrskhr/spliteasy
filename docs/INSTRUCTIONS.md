@@ -1,6 +1,6 @@
 # SplitEasy — Instructions
 
-Step-by-step guide to set up, run, use, test, deploy and extend SplitEasy. Architecture and coding rules for AI assistants live in [CLAUDE.md](CLAUDE.md).
+Step-by-step guide to set up, run, use, test, deploy and extend SplitEasy. Layout and build are explained in [ARCHITECTURE.md](ARCHITECTURE.md); coding rules for AI assistants are in [../CLAUDE.md](../CLAUDE.md).
 
 ## 1. What you get
 - Sign up / sign in (stays signed in), **groups**, **friends by name** (no account needed) or invite links.
@@ -12,13 +12,13 @@ Step-by-step guide to set up, run, use, test, deploy and extend SplitEasy. Archi
 
 ## 2. One-time Supabase setup
 Project `YOUR_PROJECT_ID` (us-west-2) is already set up. For a fresh project, run these in the SQL Editor **in order**:
-1. `supabase/schema.sql`
-2. `supabase/002_invites_and_friends.sql`
-3. `supabase/003_chat.sql`
-4. `supabase/004_update_expense.sql`
+1. `supabase/migrations/001_schema.sql`
+2. `supabase/migrations/002_invites_and_friends.sql`
+3. `supabase/migrations/003_chat.sql`
+4. `supabase/migrations/004_update_expense.sql`
 
 Then:
-- Edit `supabase-config.js` and put in the **Project URL** and **publishable** key (public values, committed so GitHub Pages works) (`window.SPLITEASY_CONFIG = { supabaseUrl, supabaseAnonKey }`).
+- Edit `web/supabase-config.js` and put in the **Project URL** and **publishable** key (public values, committed so GitHub Pages works) (`window.SPLITEASY_CONFIG = { supabaseUrl, supabaseAnonKey }`).
 - Authentication → Providers → Email: turn **Confirm email** off while testing.
 - Authentication → URL Configuration: add your deployed URL and `http://localhost:8080` to Redirect URLs.
 
@@ -34,9 +34,10 @@ Never put the `sb_secret_…`/`service_role` key, the database password or the G
 ## 3. Run it locally
 ```
 cd SplitEasy
-python scripts/dev-server.py
+npm install        # first time only (TypeScript + test tools)
+npm run dev        # builds src/ into web/, then serves web/ on port 8080
 ```
-Open http://localhost:8080. Use this server instead of `python -m http.server`: it sends no-cache headers so edits show up. After code changes press **Ctrl+Shift+R**. `file://` will not work for sign-in.
+Open http://localhost:8080. The server (`scripts/dev-server.py`) sends no-cache headers so edits show up. After editing TypeScript run `npm run build` again (or `npm run dev`), then press **Ctrl+Shift+R**. `file://` will not work for sign-in.
 
 ## 4. Use the app
 1. **Create account** with first name, last name, email, password (8+ chars) and sign in. You stay signed in on that device.
@@ -66,15 +67,19 @@ Settling up happens outside the app (cash, bank, UPI); there is no payment proce
 - Both versions use the same database and the same sign-in.
 
 ## 6. Put it on your iPhone
-Deploy the folder to any static **HTTPS** host (Netlify Drop, Vercel, GitHub Pages, Cloudflare Pages; no build step), add the URL to Supabase Redirect URLs, open it in **Safari** → Share → **Add to Home Screen**.
+Deploy the `web/` folder to any static **HTTPS** host (Netlify Drop, Vercel, GitHub Pages, Cloudflare Pages; no build step), add the URL to Supabase Redirect URLs, open it in **Safari** → Share → **Add to Home Screen**.
 
 ## 7. Changing the code
-- Files: `index.html`, `style.css`, `app.js`, `supabase-config.js`, `sw.js`.
-- After editing shell files bump the `?v=N` query strings in `index.html` **and** `CACHE_NAME` in `sw.js`.
-- DB changes: add a numbered SQL file under `supabase/`, apply it (SQL Editor or Supabase MCP `apply_migration`), and run `get_advisors`.
+- Edit the TypeScript in `src/` (see [ARCHITECTURE.md](ARCHITECTURE.md) for where things live). Styles are in `web/css/style.css`; the page is `web/index.html`.
+- Run `npm run typecheck`, then `npm run build`. The build writes `web/js/app.js` and `web/sql/`; commit those generated files too.
+- After editing shell files bump the `?v=N` query strings in `web/index.html` **and** `CACHE_NAME` in `web/sw.js`.
+- DB changes: add a numbered SQL file under `supabase/migrations/`, apply it (SQL Editor or Supabase MCP `apply_migration`), run `get_advisors`, then `npm run build`.
+- Visual changes: also update `design/tokens.md` / `design/screens.md`.
 - Money is always integer cents (`amount_cents`).
 
 ## 8. Testing end to end
+**Automated (Playwright scripts in `tests/e2e/`)**: start `npm run dev`, then `npm run test:e2e` (36 checks, whole app) and `npm run test:scan` (10 checks, scan a bill). Clean up afterwards with `node tests/e2e/support/db.js clean`.
+
 **With the Playwright MCP** (registered in `.mcp.json`, pre-approved in `.claude/settings.local.json`): reload the window, check `/mcp` shows `playwright`, then ask Claude to drive the app at http://localhost:8080.
 
 **Manual checklist**
@@ -89,7 +94,7 @@ Deploy the folder to any static **HTTPS** host (Netlify Drop, Vercel, GitHub Pag
 9. Ask AI: question, add-expense card → Confirm, rename card → Confirm.
 10. Mobile width (390 px): bottom nav, centre **+**, no horizontal scroll.
 
-Playwright can't use a real microphone or photograph a paper bill; try those by hand. Test accounts (`@mailinator.com`) and "QA …" groups remain after automated runs; delete them with SQL when finished.
+Playwright can't use a real microphone or photograph a paper bill; try those by hand. The scan test cleans up after itself; after the full-app test run `node tests/e2e/support/db.js clean` to remove its `@mailinator.com` accounts and groups.
 
 ## 9. Connect Claude to Supabase (MCP)
 `.mcp.json` points at the project. In Claude Code run `/mcp`, choose **supabase** → Authenticate. Claude can then inspect tables, run SQL, apply migrations, deploy functions and read advisors.
@@ -97,14 +102,14 @@ Playwright can't use a real microphone or photograph a paper bill; try those by 
 ## 10. Troubleshooting
 | Symptom | Fix |
 |---|---|
-| Old UI / raw `**` in AI answers | Browser cached old files: Ctrl+Shift+R, use `scripts/dev-server.py`. |
-| "Connect your Supabase project first" | `supabase-config.js` empty or page opened via `file://`. |
+| Old UI / raw `**` in AI answers | Browser cached old files: Ctrl+Shift+R, use `npm run dev`. |
+| "Connect your Supabase project first" | `web/supabase-config.js` empty or page opened via `file://`. |
 | Sign-up asks to check email | Email confirmation on; confirm or disable for testing. |
 | "One-time setup needed" popup | Run `002_invites_and_friends.sql` (and later migrations). |
 | Invite link invalid | Make a new one (30 days / 25 uses). |
 | "I could not read that bill" | Use a clear, straight-on, well-lit photo; make sure `ai-bill` is deployed. |
 | "AI is not switched on yet" | Add the `GROQ_API_KEY` secret and deploy `ai-ask`. |
-| AI rename says needs migration 004 | Run `supabase/004_update_expense.sql`. |
+| AI rename says needs migration 004 | Run `supabase/migrations/004_update_expense.sql`. |
 | Microphone button missing / does nothing | Browser lacks speech recognition (use Chrome/Edge/Safari) or microphone permission was blocked. |
 | `/v2/` shows 404 | Pages is still set to `main`: switch it to the `gh-pages` branch. |
 | Live site missing a new change | `gh-pages` is a snapshot: rebuild it. |

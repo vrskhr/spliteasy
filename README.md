@@ -1,6 +1,18 @@
 # SplitEasy
 
-**Version 2.0.0** — a Splitwise-style app for sharing expenses with friends. Plain HTML, CSS and JavaScript (no build step), backed by [Supabase](https://supabase.com/). Installable on iPhone as a home-screen app. Amounts are in US dollars.
+**Version 2.0.0** — a Splitwise-style app for sharing expenses with friends. TypeScript compiled to one static script, plus HTML and CSS (no framework), backed by [Supabase](https://supabase.com/). Installable on iPhone as a home-screen app. Amounts are in US dollars.
+
+## Project layout
+```
+src/        TypeScript source (types, core, features, app)
+web/        the deployable site (index.html, css/, js/app.js generated, sw.js, manifest)
+supabase/   migrations/ and Edge Functions (ai-ask, ai-expense, ai-bill)
+design/     prototype, tokens, screen notes
+docs/       architecture and instructions
+scripts/    build, dev server, run-sql
+tests/      Playwright end-to-end tests
+```
+Commands: `npm run build`, `npm run typecheck`, `npm run dev`, `npm run test:e2e`, `npm run test:scan`.
 
 ## Features
 - Sign up / sign in, and stay signed in
@@ -14,10 +26,10 @@
 
 ## Quick start
 1. **Create a Supabase project** at [supabase.com](https://supabase.com/).
-2. In the SQL Editor run, in order: `supabase/schema.sql`, `supabase/002_invites_and_friends.sql`, `supabase/003_chat.sql`, `supabase/004_update_expense.sql`.
-3. Edit `supabase-config.js` and put in your own Project URL and **publishable** key (Project Settings → API). These two values are public by design; see `supabase-config.example.js`.
+2. In the SQL Editor run, in order: the files in `supabase/migrations/` (`001_schema.sql` to `004_update_expense.sql`).
+3. Edit `web/supabase-config.js` and put in your own Project URL and **publishable** key (Project Settings → API). These two values are public by design; see `web/supabase-config.example.js`.
 4. Authentication → Providers → Email: turn **Confirm email** off while testing. Add `http://localhost:8080` and your deployed URL to Redirect URLs.
-5. Run locally: `python scripts/dev-server.py`, then open http://localhost:8080.
+5. Run locally: `npm install`, then `npm run dev` (compiles `src/` and serves `web/`), then open http://localhost:8080.
 
 ### Optional: AI assistant
 1. Create a key at [console.groq.com](https://console.groq.com/).
@@ -38,9 +50,11 @@ Deploy the folder to any static **HTTPS** host (Netlify, Vercel, GitHub Pages, C
 - Access is enforced by Postgres row-level security and `security definer` functions. The AI functions verify the signed-in user and never save anything themselves.
 
 ## More docs
-- [INSTRUCTIONS.md](INSTRUCTIONS.md) — full setup, usage, testing and troubleshooting
+- [docs/INSTRUCTIONS.md](docs/INSTRUCTIONS.md) — full setup, usage, testing and troubleshooting
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — folder layout, build, where to change what
+- [design/](design/README.md) — prototype, design tokens and screen notes
 - [CLAUDE.md](CLAUDE.md) — architecture and conventions for AI assistants working in this repo
 
 ## Notes
 - Money is stored as integer cents to avoid rounding errors. No payments are processed; settling up happens outside the app.
-- After changing shell files, bump the `?v=` query strings in `index.html` and `CACHE_NAME` in `sw.js`.
+- After changing shell files, bump the `?v=` query strings in `web/index.html` and `CACHE_NAME` in `web/sw.js`.

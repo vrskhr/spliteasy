@@ -1,5 +1,5 @@
-// Usage: node scripts/run-sql.js supabase/002_invites_and_friends.sql
-// Needs `npm i pg` somewhere on the module path and SUPABASE_DB_PASSWORD in .env.
+// Usage: node scripts/run-sql.js supabase/migrations/002_invites_and_friends.sql
+// Needs `npm install` (pg is a devDependency) and SUPABASE_DB_PASSWORD in .env.
 const fs = require('fs');
 const path = require('path');
 const env = Object.fromEntries(fs.readFileSync(path.join(__dirname, '..', '.env'), 'utf8')

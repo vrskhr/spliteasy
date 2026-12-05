@@ -8,6 +8,8 @@
 
 # Tooling / test output
 node_modules/
+build/
+tests/artifacts/
 .playwright-mcp/
 *.log
 Thumbs.db

@@ -1,0 +1,18 @@
+{
+  "name": "spliteasy",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SplitEasy: a Splitwise-style shared-expense PWA (TypeScript source, static output in web/).",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "node scripts/build.js && python scripts/dev-server.py",
+    "test:e2e": "node tests/e2e/app.e2e.js",
+    "test:scan": "node tests/e2e/scan.e2e.js"
+  },
+  "devDependencies": {
+    "pg": "^8.13.0",
+    "playwright": "^1.48.0",
+    "typescript": "~5.9.0"
+  }
+}

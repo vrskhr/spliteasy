@@ -1,38 +1,33 @@
 # CLAUDE.md — SplitEasy
 
-Guidance for Claude Code (and any AI assistant) working in this repo. Read this first. For setup, running and testing steps see [INSTRUCTIONS.md](INSTRUCTIONS.md).
+Guidance for Claude Code (and any AI assistant) working in this repo. Read this first. For setup, running and testing steps see [docs/INSTRUCTIONS.md](docs/INSTRUCTIONS.md); for the layout and build see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## What this is
-SplitEasy is a Splitwise-style shared-expense app. People sign in, create **groups**, add **friends by name** (no account needed) or by invite link, add **expenses** (equal, exact or by-item split, optional **bill photo**, or **scan a bill** and tick who shared each item), see live **balances**, **settle up**, **chat** per group, and use an **AI assistant** (Groq) that answers questions and can add or rename expenses after the user confirms. It is a static, installable PWA (works from the iPhone home screen) backed by Supabase. There is no custom server and no build step. Currency is **US dollars only**.
+SplitEasy is a Splitwise-style shared-expense app. People sign in, create **groups**, add **friends by name** (no account needed) or by invite link, add **expenses** (equal, exact or by-item split, optional **bill photo**, or **scan a bill** and tick who shared each item), see live **balances**, **settle up**, **chat** per group, and use an **AI assistant** (Groq) that answers questions and can add or rename expenses after the user confirms. It is a static, installable PWA (works from the iPhone home screen) backed by Supabase. There is no custom server. The client is written in TypeScript and compiled by `npm run build` into one static script. Currency is **US dollars only**.
 
 ## Tech stack
-- Frontend: plain HTML + CSS + vanilla JS (no framework, no bundler, no npm in the app).
+- Frontend: plain HTML + CSS + **TypeScript** compiled with `tsc` into one classic script (no framework, no bundler, no runtime npm packages). `npm install` is only for dev tooling.
 - Backend: Supabase (Auth email+password, Postgres + RLS, Storage, Realtime, Edge Functions). `@supabase/supabase-js@2` is loaded from the jsDelivr CDN.
 - AI: Groq `openai/gpt-oss-120b` (chat and "Describe it") via the `ai-ask` / `ai-expense` Edge Functions, and the vision model `qwen/qwen3.8-27b` (bill scanning) via `ai-bill`. The key lives in the `GROQ_API_KEY` function secret, never in the browser.
 - Voice: the chat microphone button uses the browser Web Speech API (`SpeechRecognition`); hidden where unsupported. No server involved.
-- PWA: `manifest.json`, `sw.js` (network-first), `icon.svg`.
+- PWA: `web/manifest.json`, `web/sw.js` (network-first), `web/icon.svg`.
 - Currency: USD, formatted with `Intl.NumberFormat('en-US', { currency: 'USD' })`. Amounts are not converted from anything; there is no currency switch.
 
 ## Repo map
 | Path | Purpose |
 |---|---|
-| `index.html` | Single page: `#authView`, `#appView` (sidebar + topbar + `#page`), mobile bottom nav, modals (`#expenseModal`, `#billModal` (scan screen), `#groupModal`, `#friendModal`, `#setupModal`, `#detailModal`), chat FAB/panel (`#chatForm` with `#chatInput`, `#chatMic`, Send), `#viewer`, `#toast`. Loads supabase-js CDN, `supabase-config.js`, `app.js` as classic scripts with `?v=N` cache-busters. |
-| `app.js` | All client logic (~1,500 lines): auth, data loading, pages, expense form, scan-bill screen, groups/friends/invites, settle-up, chat (+ mic), AI, realtime. |
-| `style.css` | All styling (design tokens in `:root`; DM Sans + Space Grotesk; mobile bottom sheets). |
-| `supabase-config.js` | Committed (public values only). `window.SPLITEASY_CONFIG = { supabaseUrl, supabaseAnonKey }` (public values only). Copy from `supabase-config.example.js`. |
-| `supabase/schema.sql` | Base schema: tables, RLS, RPCs, storage bucket, realtime. |
-| `supabase/002_invites_and_friends.sql` | Invite-code fix, placeholder friends (`add_placeholder_member`, `remove_placeholder_member`, `claim_placeholder`). |
-| `supabase/003_chat.sql` | `messages` table + RLS + realtime. |
-| `supabase/004_update_expense.sql` | `update_expense` RPC (rename / re-date an expense; creator or group admin only). |
-| `supabase/functions/ai-ask/index.ts` | Chat AI. Returns `{kind:'answer'}`, `{kind:'expense'}` (proposal) or `{kind:'edit'}` (rename proposal). Saves nothing. |
-| `supabase/functions/ai-bill/index.ts` | Bill scanner (v2): image in, `{merchant,date,items[{name,price}],tax,tip,total}` out. Groq vision model `qwen/qwen3.8-27b`. Saves nothing. |
-| `supabase/functions/ai-expense/index.ts` | "Describe it" box in the Add expense form (text → proposed expense fields). |
-| `sw.js` | Service worker. Bump `CACHE_NAME` whenever shell files change. |
-| `scripts/dev-server.py` | Local no-cache static server (`python scripts/dev-server.py`, port 8080). Use this, not plain `http.server` (browser caching hid updates). |
-| `scripts/run-sql.js` | Runs a SQL file against the DB using `.env` (needs the `pg` package). |
-| `.env` (git-ignored), `.env.example` | Local secrets/config. `.env` holds DB password and Groq key — never commit. |
-| `.mcp.json` (git-ignored; copy `.mcp.example.json`) | MCP servers: `supabase` (project `YOUR_PROJECT_ID`) and `playwright`. `.claude/settings.local.json` pre-approves them. |
-| `design-prototype/index.html` | Static visual mock; the look the app follows. |
+| `src/` | **TypeScript source. Edit here, never in `web/js/app.js`.** `types.ts` (shared types), `core/` (state, format, ui, balances, ai-text), `features/` (auth, data, pages, groups, setup, chat, voice, friends, expense-form, scan, expense-save), `app/` (legacy, init). Compiled to ONE classic script; all files share one global scope; compile order = `files` in `tsconfig.json` (`app/init.ts` last). See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). |
+| `web/` | The deployable static site. `index.html` (single page: `#authView`, `#appView`, modals incl. `#billModal`, chat panel with `#chatMic`), `css/style.css`, `sw.js`, `manifest.json`, `icon.svg`, `supabase-config.js` (public values only; copy from `supabase-config.example.js`). |
+| `web/js/app.js`, `web/sql/` | **Generated** by `npm run build` (committed so the site works without a build). Do not hand-edit. |
+| `supabase/migrations/` | `001_schema.sql` (tables, RLS, RPCs, storage, realtime), `002_invites_and_friends.sql`, `003_chat.sql`, `004_update_expense.sql` (`update_expense` RPC). Numbered, re-runnable. |
+| `supabase/functions/ai-ask`, `ai-expense`, `ai-bill` | Edge Functions. `ai-ask` returns `{kind:'answer'|'expense'|'edit'}` (saves nothing); `ai-expense` is the "Describe it" box; `ai-bill` is the bill scanner (image in, `{merchant,date,items[{name,price}],tax,tip,total}` out; vision model `qwen/qwen3.8-27b`). |
+| `design/` | `prototype.html` (visual mock), `tokens.md` (colours/type/shape), `screens.md` (screens and flows). Update with any visual change. |
+| `docs/` | `ARCHITECTURE.md` (layout and build) and `INSTRUCTIONS.md` (setup, usage, deploy, testing, troubleshooting). |
+| `scripts/` | `build.js` (tsc + publish to `web/`), `dev-server.py` (no-cache server for `web/`, port 8080), `run-sql.js` (run a SQL file using `.env`). |
+| `tests/` | `e2e/app.e2e.js` (full app, 36 checks), `e2e/scan.e2e.js` (scan grid, 10 checks), `e2e/support/db.js` (create/clean test users), `fixtures/bill-test.jpg`, `artifacts/` (git-ignored screenshots). |
+| `package.json`, `tsconfig.json` | Dev tooling only: typescript, playwright, pg. Scripts: `build`, `typecheck`, `dev`, `test:e2e`, `test:scan`. |
+| `.env` (git-ignored), `.env.example` | Local secrets/config. `.env` holds DB password and Groq key; never commit. |
+| `.mcp.json` (git-ignored; copy `.mcp.example.json`) | MCP servers: `supabase` and `playwright`. `.claude/settings.local.json` pre-approves them. |
 
 ## Data model (public schema)
 - `profiles(id, display_name, email, is_placeholder, created_by)` — real users are created by trigger `handle_new_user`; **placeholder** friends are profiles with no auth user (added by name, claimable via "This is me").
@@ -60,23 +55,24 @@ Per member: `+= amount` if they paid, `-= share` per share. `groupNet()` is per 
 - **Money is integer cents (`amount_cents`)**, never floats. Convert with `Math.round(x * 100)`. `equalShares()` spreads the remainder one cent at a time.
 - **Never put the Supabase secret / `service_role` key, the DB password or the Groq key in tracked files or the browser.** Only the publishable key is public. If a secret appears in chat, tell the user to rotate it. (The DB password in `.env` was rejected on the last attempt, so it may already be rotated.)
 - Security is enforced by RLS + RPCs and by Edge Functions that verify the caller via `/auth/v1/user` (not the publishable key alone). Any new table needs `enable row level security` and policies.
-- Schema changes: add a numbered file under `supabase/` (keep it re-runnable) and apply with the Supabase MCP `apply_migration`; keep `schema.sql` history consistent. Deploy functions with `deploy_edge_function`.
+- Schema changes: add a numbered file under `supabase/migrations/` (keep it re-runnable), apply with the Supabase MCP `apply_migration`, then run `npm run build` so `web/sql/` gets the copy. Deploy functions with `deploy_edge_function`.
 - Render user text with `textContent` or `esc()`; the AI Markdown renderer escapes first.
-- Keep it dependency-free and buildless. Style: 2-space indent, single quotes, small named functions, `$('id')` helper.
-- **Bump cache-busters** when shell files change: `?v=N` on `style.css`/`supabase-config.js`/`app.js` in `index.html` and `CACHE_NAME` in `sw.js` (currently v35).
+- No runtime dependencies. Edit `src/**/*.ts`, then run `npm run typecheck` and `npm run build`, and commit the regenerated `web/js/app.js`. Style: 2-space indent, single quotes, small named functions, `$('id')` helper (returns `any`). Types for data live in `src/types.ts`; `strict` is off.
+- **Bump cache-busters** when shell files change: `?v=N` on `css/style.css`, `supabase-config.js` and `js/app.js` in `web/index.html`, and `CACHE_NAME` in `web/sw.js` (currently v36).
 - AI can only add (propose) and rename/re-date; it never deletes or changes amounts. Every AI write needs an explicit Confirm click.
 
 ## Branches and deployment
 - `main` = **v1** (no bill scan). `v2-bill-scan` = **v2** (scan a bill, by-item split, mic button). They are kept **separate on purpose; do not merge unless the user asks**.
-- GitHub Pages serves one branch only, so the live site is built from `gh-pages`: v1 at the root (https://vrskhr.github.io/spliteasy/) and v2 in `/v2/` (https://vrskhr.github.io/spliteasy/v2/). `gh-pages` is a **snapshot**: rebuild it (orphan branch; `git archive main` into the root and `git archive v2-bill-scan` into `v2/`, add `.nojekyll`, force-push) after changing either branch, or the live site goes stale. Pages must be set to Settings → Pages → Branch `gh-pages` / root (done by the user in the GitHub UI; the `gh` CLI is not installed).
+- GitHub Pages serves one branch only, so the live site is built from `gh-pages`: v1 at the root (https://vrskhr.github.io/spliteasy/) and v2 in `/v2/` (https://vrskhr.github.io/spliteasy/v2/). `gh-pages` is a **snapshot**: rebuild it (orphan branch; `git archive main` into the root and `git archive v2-bill-scan web` into `v2/` with `--strip-components=1` (v2's deployable folder is `web/`; `main`/v1 still has the old flat layout at its root), add `.nojekyll`, force-push) after changing either branch, or the live site goes stale. Pages must be set to Settings → Pages → Branch `gh-pages` / root (done by the user in the GitHub UI; the `gh` CLI is not installed).
 - Both versions share one Supabase project/database and the same `spliteasy-auth` session. v2 needs no schema change beyond `004`; deploy `ai-bill` for scanning.
 - Commits made by Claude end with the `Co-Authored-By` line from the harness.
 
 ## Testing
-- Manual/automated E2E with Playwright: the Playwright MCP is registered (`.mcp.json`); scripted runs live in the Claude scratchpad (`e2e.js` = full app, 36 checks; `v4.js` = scan-a-bill grid; `mkv2.js`/`clean6.js` create/delete test users via the `pg` package using `.env`) (create group → add friend → equal/exact expenses → settle → delete → invite → second user → chat → AI → mobile). Test accounts use `@mailinator.com` addresses and leave test data in the project (groups "QA …", friends, messages) — clean up with SQL when done.
-- Playwright cannot test the real microphone or a real paper-bill photo; try those by hand. The AI rename check in `e2e.js` has a selector bug (`"milk" i`).
+- Serve with `npm run dev` (builds, then `python scripts/dev-server.py` on port 8080) and hard-reload (Ctrl+Shift+R) after edits.
+- `npm run typecheck` must pass before committing.
+- E2E with Playwright (needs the dev server running and the `pg`/`playwright` dev dependencies): `npm run test:e2e` (full app, 36 checks) and `npm run test:scan` (scan-a-bill grid, 10 checks; it creates and removes its own test user). `node tests/e2e/support/db.js clean` deletes all test accounts (`se.v2@` and `se.e2e.*@mailinator.com`), their groups and placeholder friends. The Playwright MCP is also registered (`.mcp.json`) for ad-hoc browsing.
+- Playwright cannot test the real microphone or a real paper-bill photo; try those by hand.
 - After DB changes run the Supabase MCP `get_advisors` (security).
-- Serve with `python scripts/dev-server.py` and hard-reload (Ctrl+Shift+R) after edits.
 
 ## Known gaps / roadmap
 - AI cannot change amounts/payers/splits or delete (use the expense screen).
