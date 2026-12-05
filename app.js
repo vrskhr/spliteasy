@@ -25,6 +25,11 @@ function fixNames(text) {
     return best && bestD <= (w.length >= 7 ? 2 : 1) ? best.charAt(0).toUpperCase() + best.slice(1) : word;
   });
 }
+// Never show internal ids (UUIDs) the model may echo from its data, e.g. "group ID: 615ace7b-…".
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const hideIds = text => String(text)
+  .replace(new RegExp('\\s*[·,;(—-]*\\s*(?:group |member |expense )?id\\s*[:=]?\\s*' + UUID + '\\)?', 'gi'), '')
+  .replace(new RegExp(UUID, 'gi'), '');
 const symbolize = text => String(text).replace(/₹/g, '$');
 const config = window.SPLITEASY_CONFIG || {};
 const configured = Boolean(config.supabaseUrl && config.supabaseAnonKey && window.supabase?.createClient);
@@ -641,7 +646,7 @@ function renderAi() {
     ? `<div class="msg mine"><div class="bubble">${esc(m.content)}</div></div>`
     : m.edit ? `<div class="msg wide"><span class="msg-name">✨ SplitEasy AI</span>${aiEditHtml(m, i)}</div>`
     : m.card ? `<div class="msg wide"><span class="msg-name">✨ SplitEasy AI</span>${aiCardHtml(m, i)}</div>`
-    : `<div class="msg"><span class="msg-name">✨ SplitEasy AI</span><div class="bubble md">${md(fixNames(symbolize(m.content)))}</div></div>`).join('')
+    : `<div class="msg"><span class="msg-name">✨ SplitEasy AI</span><div class="bubble md">${md(fixNames(symbolize(hideIds(m.content))))}</div></div>`).join('')
     + (chat.thinking ? '<div class="msg"><span class="msg-name">✨ SplitEasy AI</span><div class="bubble thinking">Thinking…</div></div>' : '');
   list.scrollTop = list.scrollHeight;
 }
