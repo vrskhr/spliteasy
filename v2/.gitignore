@@ -1,0 +1,14 @@
+# Secrets and local config — never commit
+# (supabase-config.js holds only the PUBLIC project URL + publishable key, so it IS committed for GitHub Pages)
+.env
+.env.local
+.env.*.local
+.mcp.json
+.claude/settings.local.json
+
+# Tooling / test output
+node_modules/
+.playwright-mcp/
+*.log
+Thumbs.db
+.DS_Store
