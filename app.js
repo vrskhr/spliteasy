@@ -70,6 +70,33 @@ function nameOf(id, raw = false) {
 const groupById = id => groups.find(g => g.id === id);
 const isSettlement = e => e.description === 'Settlement' && e.shares.length === 1;
 
+// Voice input for the chat box (browser speech recognition; hidden where unsupported).
+let recog = null;
+function setupMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const btn = $('chatMic');
+  if (!SR) return;
+  btn.hidden = false;
+  btn.addEventListener('click', () => {
+    if (recog) return recog.stop();
+    const input = $('chatInput');
+    const base = input.value ? input.value.trim() + ' ' : '';
+    recog = new SR();
+    recog.lang = navigator.language || 'en-US';
+    recog.interimResults = true;
+    recog.onresult = e => {
+      input.value = (base + Array.from(e.results).map(r => r[0].transcript).join('')).slice(0, input.maxLength);
+    };
+    recog.onerror = e => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') showToast('Allow microphone access to use voice.');
+      else if (e.error !== 'no-speech' && e.error !== 'aborted') showToast('Voice input failed. Try again.');
+    };
+    recog.onend = () => { recog = null; btn.classList.remove('listening'); input.focus(); };
+    btn.classList.add('listening');
+    try { recog.start(); } catch { recog = null; btn.classList.remove('listening'); }
+  });
+}
+
 function showToast(message) {
   const toast = $('toast');
   toast.textContent = message;
@@ -1424,7 +1451,8 @@ function init() {
   $('aiText').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); aiFillExpense(); } });
   $('chatFab').addEventListener('click', () => (chat.open ? closeChat() : openChat()));
   $('chatClose').addEventListener('click', closeChat);
-  $('chatForm').addEventListener('submit', sendMessage);
+  $('chatForm').addEventListener('submit', e => { if (recog) recog.stop(); sendMessage(e); });
+  setupMic();
   $('chatGroup').addEventListener('change', () => loadMessages($('chatGroup').value));
   $('chatList').addEventListener('click', e => {
     if (e.target.id === 'chatSetup') openSetup('003_chat.sql');

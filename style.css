@@ -288,6 +288,10 @@ button.activity { display: flex; align-items: flex-start; gap: 11px; width: 100%
 .msg-time { margin: 2px 6px 0; color: var(--muted); font-size: 9px; }
 .chat-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); background: #fff; }
 .chat-form input { flex: 1; min-height: 40px; }
+.mic-btn { width: 40px; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 18px; cursor: pointer; }
+.mic-btn[hidden] { display: none; }
+.mic-btn.listening { background: #fee2e2; border-color: #ef4444; animation: micPulse 1s infinite; }
+@keyframes micPulse { 50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, .25); } }
 @media (max-width: 700px) {
   .chat-fab { right: 14px; bottom: calc(92px + var(--safe-b)); width: 50px; height: 50px; font-size: 21px; }
   .chat-panel { right: 0; left: 0; bottom: 0; width: 100%; height: 82vh; border-radius: 14px 14px 0 0; padding-bottom: var(--safe-b); }
