@@ -345,3 +345,21 @@ button.row{width:100%;text-align:left;font:inherit;color:inherit}
 .row .grow { min-width: 110px; overflow-wrap: break-word; }
 .row .amt { margin-left: auto; }
 .row .button { flex-shrink: 0; }
+
+/* Scan a bill + itemised split */
+.scan-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; background: #fafcf9; }
+.scan-box .hint { flex: 1; min-width: 160px; margin: 0; }
+input[readonly] { background: #f1f5ef; color: var(--muted); }
+.items { display: grid; gap: 10px; margin-bottom: 10px; }
+.item { padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.item-top { display: flex; gap: 8px; align-items: center; }
+.item-top .item-name { flex: 1; min-width: 0; }
+.item-top .item-price { width: 96px; flex: none; }
+.item-del { flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: #f3f0ee; color: var(--coral); font-size: 18px; line-height: 1; cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip-btn { padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.chip-btn.on { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+.chip-btn.all { border-style: dashed; }
+.extras { margin-top: 10px; }
+.item-totals { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--mint); }
+.totals-title { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--green-deep); margin-bottom: 4px; }

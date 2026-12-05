@@ -24,7 +24,7 @@ Then:
 ### AI (Groq) setup
 1. Create a key at console.groq.com.
 2. Supabase → Edge Functions → **Secrets**: add `GROQ_API_KEY` (and optionally `GROQ_MODEL`).
-3. Deploy the functions in `supabase/functions/` (`ai-ask`, `ai-expense`) from the dashboard or with the Supabase MCP `deploy_edge_function`. Both require a signed-in user.
+3. Deploy the functions in `supabase/functions/` (`ai-ask`, `ai-expense`, `ai-bill`) from the dashboard or with the Supabase MCP `deploy_edge_function`. Both require a signed-in user.
 4. The model is `openai/gpt-oss-120b`. Without the secret the chat shows "AI is not switched on yet…".
 
 ### Secrets — read this
@@ -46,8 +46,9 @@ Open http://localhost:8080. Use this server instead of `python -m http.server`: 
 4. **Add an expense** (top-right **+ Add expense**, the round **+** on mobile):
    - Optional **✨ Describe it** box, e.g. "Dinner 60 paid by me, split with Ravi", then **Fill**.
    - Choose the **Group** and **Paid by**. Both dropdowns end with **＋ Add group…** / **＋ Add person…**.
-   - **Equally** (tick who shares; amounts show live) or **Exact amounts** (must add up).
+   - **Equally** (tick who shares; amounts show live), **Exact amounts** (must add up), or **By item** (below).
    - Optional bill photo (≤ 6 MB). **Save expense**.
+   - **Scan a bill / By item**: press **📷 Scan a bill** and choose a photo of the bill. The AI fills in the items, prices, tax and tip (the photo is attached automatically). For **each item tick the people who shared it** (everyone is ticked by default; **Everyone** toggles all). You can edit names and prices, remove items or **+ Add item**. Tax and tip are shared in proportion to each person's items, the amount is calculated for you, and **Each person pays** shows the result. Every item needs at least one person before you can save.
 5. **Balances**: Overview shows what you're owed/owe. In a group, **Suggested payments → Mark paid** records a settlement.
 6. **Friends** → click a person to see their balance and every transaction between you.
 7. Click any expense to see details, the bill photo and **Delete expense** (only the person who added it, or a group admin).
@@ -93,6 +94,7 @@ Test accounts (`@mailinator.com`) and "QA …" groups remain after automated run
 | Sign-up asks to check email | Email confirmation on; confirm or disable for testing. |
 | "One-time setup needed" popup | Run `002_invites_and_friends.sql` (and later migrations). |
 | Invite link invalid | Make a new one (30 days / 25 uses). |
+| "I could not read that bill" | Use a clear, straight-on, well-lit photo; make sure `ai-bill` is deployed. |
 | "AI is not switched on yet" | Add the `GROQ_API_KEY` secret and deploy `ai-ask`. |
 | AI rename says needs migration 004 | Run `supabase/004_update_expense.sql`. |
 | Photo upload fails | Image under 6 MB and you must be a group member. |

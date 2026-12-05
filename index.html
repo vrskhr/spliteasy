@@ -99,6 +99,12 @@
         </label>
         <p id="aiNote" class="hint" hidden></p>
       </div>
+      <div class="scan-box">
+        <button id="scanBtn" class="button soft small" type="button">📷 Scan a bill</button>
+        <input id="scanFile" type="file" accept="image/*" hidden>
+        <span class="hint">Upload a photo of a bill. The AI lists the items, then you tick who shared each one.</span>
+      </div>
+      <p id="scanNote" class="hint" hidden></p>
       <label class="field">What was it for?<input id="xDesc" maxlength="120" placeholder="e.g. Monthly rent" required></label>
       <label class="field">Group<select id="xGroup" required></select></label>
       <div class="two">
@@ -107,7 +113,7 @@
       </div>
       <label class="field">Paid by<select id="xPaidBy" required></select></label>
       <div class="field">Split between</div>
-      <div class="seg" id="xMode"><button type="button" data-mode="equal" class="on">Equally</button><button type="button" data-mode="exact">Exact amounts</button></div>
+      <div class="seg" id="xMode"><button type="button" data-mode="equal" class="on">Equally</button><button type="button" data-mode="exact">Exact amounts</button><button type="button" data-mode="items">By item</button></div>
       <div id="xSplit" class="split-box"></div>
       <p id="xSummary" class="split-summary" aria-live="polite"></p>
       <label class="field">Bill photo (optional)

@@ -1,11 +1,12 @@
 # SplitEasy
 
-**Version 1.0.0** — a Splitwise-style app for sharing expenses with friends. Plain HTML, CSS and JavaScript (no build step), backed by [Supabase](https://supabase.com/). Installable on iPhone as a home-screen app. Amounts are in US dollars.
+**Version 2.0.0** — a Splitwise-style app for sharing expenses with friends. Plain HTML, CSS and JavaScript (no build step), backed by [Supabase](https://supabase.com/). Installable on iPhone as a home-screen app. Amounts are in US dollars.
 
 ## Features
 - Sign up / sign in, and stay signed in
 - Groups; add friends **by name** (no account needed) or share an **invite link**
-- Expenses with equal or exact splits, live per-person amounts, and optional **bill photos** (private storage)
+- Expenses with equal, exact or **by-item** splits, live per-person amounts, and optional **bill photos** (private storage)
+- **Scan a bill** (new in v2): upload a photo, the AI lists every item and price, and you tick which people shared each item. Tax and tip are shared in proportion to what each person's items cost, and the photo is kept with the expense
 - Balances, suggested payments with **Mark paid**, and a **friend page** listing every transaction with one person
 - **Group chat** and an **✨ Ask AI** assistant (Groq) that answers questions and can add or rename expenses, but only after you press Confirm
 - Live updates for everyone through Supabase Realtime
@@ -21,7 +22,7 @@
 ### Optional: AI assistant
 1. Create a key at [console.groq.com](https://console.groq.com/).
 2. In Supabase → Edge Functions → Secrets add `GROQ_API_KEY`.
-3. Deploy `supabase/functions/ai-ask` and `supabase/functions/ai-expense` (dashboard, or the Supabase CLI/MCP).
+3. Deploy `supabase/functions/ai-ask`, `ai-expense` and `ai-bill` (the bill scanner, uses Groq model `qwen/qwen3.8-27b`) from the dashboard, or the Supabase CLI/MCP.
 
 ### Deploy to GitHub Pages
 The app is static, so Pages serves it as-is: Settings → Pages → **Deploy from a branch** → `main` / `(root)`. Then add `https://<you>.github.io/<repo>/` to Supabase → Authentication → URL Configuration (Site URL and Redirect URLs).

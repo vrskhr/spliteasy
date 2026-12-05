@@ -967,7 +967,8 @@ function openExpenseForm() {
   lastGroupChoice = select.value;
   lastPayerChoice = me.id;
   $('xDate').value = today();
-  $('aiText').value = ''; $('aiNote').hidden = true;
+  $('aiText').value = ''; $('aiNote').hidden = true; $('scanNote').hidden = true;
+  bill = { items: [], tax: '', tip: '' };
   setMode('equal');
   fillPeople();
   openModal('expenseModal');
@@ -986,6 +987,7 @@ function fillPeople() {
   lastGroupChoice = picked;
   const g = groupById(picked);
   if (!g) return;
+  bill.items.forEach(it => { it.who = new Set([...it.who].filter(id => g.members.some(m => m.id === id))); if (!it.who.size) it.who = new Set(g.members.map(m => m.id)); });
   $('xGroupLabel').textContent = `${g.name} · ${g.members.length} ${g.members.length === 1 ? 'person' : 'people'}`;
   const keep = lastPayerChoice;
   $('xPaidBy').innerHTML = g.members.map(m => `<option value="${m.id}">${esc(nameOf(m.id))}</option>`).join('') + '<option value="__new">＋ Add person…</option>';
@@ -1000,12 +1002,14 @@ function payerChanged() {
 }
 function setMode(mode) {
   xMode = mode;
+  $('xAmount').readOnly = mode === 'items';
   document.querySelectorAll('#xMode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
   renderSplit();
 }
 function renderSplit() {
   const g = groupById($('xGroup').value);
   if (!g) return;
+  if (xMode === 'items') return renderItems();
   const prev = new Map();
   $('xSplit').querySelectorAll('[data-uid]').forEach(el => prev.set(el.dataset.uid, el.type === 'checkbox' ? el.checked : el.value));
   $('xSplit').innerHTML = g.members.map(m => xMode === 'equal'
@@ -1015,8 +1019,9 @@ function renderSplit() {
 }
 // Live preview of what each person owes for this bill.
 function updateShares() {
-  const total = Math.round((Number($('xAmount').value) || 0) * 100);
   const summary = $('xSummary');
+  if (xMode === 'items') return updateItemTotals(summary);
+  const total = Math.round((Number($('xAmount').value) || 0) * 100);
   if (xMode === 'equal') {
     const ids = [...$('xSplit').querySelectorAll('input:checked')].map(i => i.dataset.uid);
     const shares = total > 0 && ids.length ? Object.fromEntries(equalShares(total, ids).map(s => [s.user_id, s.amount_cents])) : {};
@@ -1032,6 +1037,16 @@ function updateShares() {
   }
 }
 function readShares(total) {
+  if (xMode === 'items') {
+    syncBill();
+    const r = computeBill();
+    if (!r.items) throw new Error('Add at least one item with a price.');
+    if (r.unassigned) throw new Error(`${r.unassigned} item${r.unassigned === 1 ? ' has' : 's have'} nobody ticked. Tick who shared each item.`);
+    if (r.shares.some(x => x.amount_cents < 0)) throw new Error('A person ended up with a negative share. Check the discounts.');
+    const sum = r.shares.reduce((t, x) => t + x.amount_cents, 0);
+    if (sum !== total) throw new Error('The item total changed. Please check the items and try again.');
+    return r.shares;
+  }
   if (xMode === 'equal') {
     const ids = [...$('xSplit').querySelectorAll('input:checked')].map(i => i.dataset.uid);
     if (!ids.length) throw new Error('Choose at least one person to split with.');
@@ -1044,6 +1059,156 @@ function readShares(total) {
   if (sum !== total) throw new Error(`Amounts add up to ${money(sum)} but the total is ${money(total)}.`);
   return shares;
 }
+
+/* ---------------- itemised split + bill scan ---------------- */
+let bill = { items: [], tax: '', tip: '' };   // price/tax/tip kept as typed (dollars)
+const memberIds = () => (groupById($('xGroup').value)?.members || []).map(m => m.id);
+const newItem = (name = '', price = '') => ({ name, price, who: new Set(memberIds()) });
+
+function renderItems() {
+  const g = groupById($('xGroup').value);
+  if (!g) return;
+  if (!bill.items.length) bill.items.push(newItem());
+  $('xSplit').innerHTML = `<div class="items">${bill.items.map((it, i) => `<div class="item" data-i="${i}">
+      <div class="item-top"><input class="item-name" data-f="name" maxlength="80" placeholder="Item" value="${esc(it.name)}"><input class="item-price" data-f="price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="${esc(it.price)}"><button type="button" class="item-del" data-item-del="${i}" aria-label="Remove item">×</button></div>
+      <div class="chips">${g.members.map(m => `<button type="button" class="chip-btn ${it.who.has(m.id) ? 'on' : ''}" data-item-who="${i}" data-w="${m.id}">${esc(nameOf(m.id))}</button>`).join('')}<button type="button" class="chip-btn all" data-item-all="${i}">Everyone</button></div>
+    </div>`).join('')}</div>
+    <button type="button" class="button soft small" id="itemAdd">+ Add item</button>
+    <div class="two extras"><label class="field">Tax / fees ($)<input data-f="tax" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="${esc(bill.tax)}"></label>
+    <label class="field">Tip ($)<input data-f="tip" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="${esc(bill.tip)}"></label></div>
+    <div id="itemTotals" class="item-totals"></div>`;
+  updateShares();
+}
+// Copy what is typed in the item rows back into `bill`.
+function syncBill() {
+  $('xSplit').querySelectorAll('.item').forEach(el => {
+    const it = bill.items[Number(el.dataset.i)];
+    if (!it) return;
+    it.name = el.querySelector('[data-f=name]').value;
+    it.price = el.querySelector('[data-f=price]').value;
+  });
+  const tax = $('xSplit').querySelector('input[data-f=tax]'), tip = $('xSplit').querySelector('input[data-f=tip]');
+  if (tax) bill.tax = tax.value;
+  if (tip) bill.tip = tip.value;
+}
+// Each item is split equally between the people ticked on it; tax and tip are shared in proportion to what each person's items cost.
+function computeBill() {
+  const ids = memberIds();
+  const sub = Object.fromEntries(ids.map(id => [id, 0]));
+  let unassigned = 0, items = 0;
+  for (const it of bill.items) {
+    const cents = Math.round((Number(it.price) || 0) * 100);
+    if (!cents) continue;
+    items++;
+    const who = ids.filter(id => it.who.has(id));
+    if (!who.length) { unassigned++; continue; }
+    const sign = cents < 0 ? -1 : 1;
+    for (const s of equalShares(Math.abs(cents), who)) sub[s.user_id] += sign * s.amount_cents;
+  }
+  const extra = Math.round((Number(bill.tax) || 0) * 100) + Math.round((Number(bill.tip) || 0) * 100);
+  const assigned = ids.reduce((t, id) => t + sub[id], 0);
+  const add = Object.fromEntries(ids.map(id => [id, 0]));
+  if (extra > 0 && assigned > 0) {
+    const parts = ids.map(id => { const v = extra * sub[id] / assigned; return { id, f: Math.floor(v), r: v - Math.floor(v) }; });
+    let left = extra - parts.reduce((t, p) => t + p.f, 0);
+    for (const p of [...parts].sort((a, b) => b.r - a.r)) { if (left > 0 && sub[p.id] > 0) { p.f++; left--; } }
+    for (const p of parts) add[p.id] = p.f;
+  } else if (extra > 0) {
+    for (const s of equalShares(extra, ids)) add[s.user_id] = s.amount_cents;
+  }
+  const shares = ids.map(id => ({ user_id: id, amount_cents: sub[id] + add[id] })).filter(s => s.amount_cents !== 0);
+  return { items, unassigned, shares, total: shares.reduce((t, s) => t + s.amount_cents, 0), extra };
+}
+function updateItemTotals(summary) {
+  syncBill();
+  const r = computeBill();
+  $('xAmount').value = r.total > 0 ? (r.total / 100).toFixed(2) : '';
+  const box = $('itemTotals');
+  if (box) {
+    box.innerHTML = r.shares.length
+      ? `<div class="totals-title">Each person pays</div>${r.shares.map(s => `<div class="card-row"><span>${esc(nameOf(s.user_id))}</span><b>${money(s.amount_cents)}</b></div>`).join('')}`
+      : '';
+  }
+  summary.textContent = r.unassigned ? `${r.unassigned} item${r.unassigned === 1 ? ' has' : 's have'} nobody ticked.`
+    : !r.items ? 'Add items and tick who shared each one.'
+    : `${money(r.total)} total${r.extra ? ` (tax and tip shared in proportion)` : ''} across ${r.shares.length} ${r.shares.length === 1 ? 'person' : 'people'} ✓`;
+  summary.className = `split-summary ${r.items && !r.unassigned ? 'ok' : r.unassigned ? 'bad' : ''}`;
+}
+function itemsClick(e) {
+  if (xMode !== 'items') return;
+  const b = e.target.closest('button');
+  if (!b) return;
+  syncBill();
+  const idx = v => Number(v);
+  if (b.dataset.itemWho !== undefined) {
+    const it = bill.items[idx(b.dataset.itemWho)], id = b.dataset.w;
+    if (it.who.has(id)) it.who.delete(id); else it.who.add(id);
+    b.classList.toggle('on', it.who.has(id));
+    updateShares();
+  } else if (b.dataset.itemAll !== undefined) {
+    const it = bill.items[idx(b.dataset.itemAll)], all = memberIds();
+    it.who = it.who.size === all.length ? new Set() : new Set(all);
+    renderItems();
+  } else if (b.dataset.itemDel !== undefined) {
+    bill.items.splice(idx(b.dataset.itemDel), 1);
+    renderItems();
+  } else if (b.id === 'itemAdd') {
+    bill.items.push(newItem());
+    renderItems();
+    const names = $('xSplit').querySelectorAll('.item-name');
+    names[names.length - 1]?.focus();
+  }
+}
+// Shrink a bill photo (phones take huge ones) so it uploads fast and fits the AI limit.
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      canvas.toBlob(blob => blob ? resolve({ blob, dataUrl: canvas.toDataURL('image/jpeg', 0.82) }) : reject(new Error('Could not read that image.')), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Choose a photo (JPEG, PNG or WebP).')); };
+    img.src = url;
+  });
+}
+async function scanBill(file) {
+  if (!file) return;
+  const button = $('scanBtn');
+  button.disabled = true; button.textContent = '⏳ Reading the bill…';
+  try {
+    const { blob, dataUrl } = await shrinkImage(file);
+    const { data, error } = await client.functions.invoke('ai-bill', { body: { image: dataUrl } });
+    let message = error?.message || data?.error || '';
+    if (error?.context?.json) { try { message = (await error.context.json()).error || message; } catch { /* keep message */ } }
+    if (message) throw new Error(/GROQ_API_KEY/.test(message) ? 'AI is not switched on yet: add the GROQ_API_KEY secret in Supabase (Edge Functions → Secrets).' : message);
+    if (!data.items?.length) throw new Error('I could not find any items on that bill. Try a clearer, straight-on photo.');
+    applyBill(data, new File([blob], 'bill.jpg', { type: 'image/jpeg' }));
+  } catch (error) { showToast(error.message || 'Could not read that bill.'); }
+  finally { button.disabled = false; button.textContent = '📷 Scan a bill'; $('scanFile').value = ''; }
+}
+function applyBill(d, photo) {
+  bill = { items: d.items.map(i => newItem(i.name, i.price)), tax: d.tax || '', tip: d.tip || '' };
+  if (d.merchant && !$('xDesc').value.trim()) $('xDesc').value = d.merchant;
+  if (d.date) $('xDate').value = d.date;
+  try {                                   // keep the scanned photo as the bill photo
+    const dt = new DataTransfer(); dt.items.add(photo); $('xReceipt').files = dt.files;
+    $('xPreview').src = URL.createObjectURL(photo); $('xPreview').hidden = false;
+  } catch { /* browser cannot set files: the user can attach it manually */ }
+  setMode('items');
+  const sum = Math.round(bill.items.reduce((t, i) => t + (Number(i.price) || 0) * 100, 0)) + Math.round((Number(bill.tax) || 0) * 100) + Math.round((Number(bill.tip) || 0) * 100);
+  const note = $('scanNote');
+  const printed = Math.round((Number(d.total) || 0) * 100);
+  note.textContent = printed && Math.abs(sum - printed) > 1
+    ? `Found ${d.items.length} items. They add up to ${money(sum)} but the bill says ${money(printed)}, so please check the prices.`
+    : `Found ${d.items.length} items${printed ? ` (matches the bill total ${money(printed)})` : ''}. Tick who shared each one, then Save expense.`;
+  note.hidden = false;
+}
+
 async function uploadReceipt(file, gid) {
   if (!file) return null;
   if (!file.type.startsWith('image/')) throw new Error('Choose an image file for the bill photo.');
@@ -1130,6 +1295,9 @@ function init() {
   $('xAmount').addEventListener('input', updateShares);
   $('xSplit').addEventListener('input', updateShares);
   $('xSplit').addEventListener('change', updateShares);
+  $('xSplit').addEventListener('click', itemsClick);
+  $('scanBtn').addEventListener('click', () => $('scanFile').click());
+  $('scanFile').addEventListener('change', () => scanBill($('scanFile').files[0]));
   $('xMode').addEventListener('click', e => { if (e.target.dataset.mode) setMode(e.target.dataset.mode); });
   $('xReceipt').addEventListener('change', () => {
     const f = $('xReceipt').files[0];
