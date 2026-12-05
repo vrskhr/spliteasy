@@ -1267,6 +1267,8 @@ function init() {
   $('signOutButton').addEventListener('click', signOut);
   $('navAccount').addEventListener('click', () => { if (confirm(`Sign out of ${me?.email || 'SplitEasy'}?`)) signOut(); });
   $('openExpense').addEventListener('click', openExpenseForm);
+  // "Scan bill" under "Add expense": open the form and go straight to choosing the bill photo.
+  $('openScan').addEventListener('click', () => { openExpenseForm(); if (!$('expenseModal').hidden) $('scanFile').click(); });
   $('navAdd').addEventListener('click', openExpenseForm);
   $('groupForm').addEventListener('submit', createGroup);
   $('friendForm').addEventListener('submit', addFriend);

@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=27">
+  <link rel="stylesheet" href="style.css?v=29">
 </head>
 <body>
   <!-- ============ Sign in / sign up ============ -->
@@ -73,7 +73,10 @@
         <div><div class="eyebrow-muted" id="todayLabel"></div><h1 id="pageTitle">Your money, in good company.</h1></div>
         <div class="top-actions">
           <button id="navAccount" class="button ghost mobile-only" type="button">Sign out</button>
-          <button id="openExpense" class="button primary" type="button"><span class="icon-plus">+</span> Add expense</button>
+          <div class="add-stack">
+            <button id="openExpense" class="button primary" type="button"><span class="icon-plus">+</span> Add expense</button>
+            <button id="openScan" class="button soft" type="button">📷 Scan bill</button>
+          </div>
         </div>
       </header>
       <div id="appNotice" class="notice" role="status" hidden></div>
@@ -188,7 +191,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js?v=27"></script>
-  <script src="app.js?v=27"></script>
+  <script src="supabase-config.js?v=29"></script>
+  <script src="app.js?v=29"></script>
 </body>
 </html>

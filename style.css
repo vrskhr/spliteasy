@@ -363,3 +363,8 @@ input[readonly] { background: #f1f5ef; color: var(--muted); }
 .extras { margin-top: 10px; }
 .item-totals { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--mint); }
 .totals-title { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--green-deep); margin-bottom: 4px; }
+
+/* Add expense + Scan bill stacked in the top-right */
+.add-stack { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.add-stack .button { width: 100%; justify-content: center; white-space: nowrap; }
+.top-actions .button { white-space: nowrap; }
