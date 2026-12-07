@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f2">
+  <title>SplitEasy — shared, sorted</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+    :root {
+      color-scheme: light;
+      --ink: #172e28;
+      --muted: #78857f;
+      --line: #e6ebe5;
+      --paper: #f5f7f2;
+      --white: #fff;
+      --green: #1d765e;
+      --green-deep: #174e42;
+      --mint: #e1f3eb;
+      --lime: #d7ed77;
+      --coral: #e9775e;
+      --coral-pale: #fff0eb;
+      --shadow: 0 16px 42px rgba(28, 54, 43, .07);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'DM Sans', 'Segoe UI', sans-serif; font-size: 14px; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { display: flex; flex-direction: column; padding: 27px 18px 20px; background: var(--green-deep); color: #fff; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px; font: 700 20px 'Space Grotesk', sans-serif; letter-spacing: 0; }
+    .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--lime); color: var(--green-deep); font-size: 18px; }
+    .side-label { margin: 40px 10px 12px; color: #a7c3b9; font-size: 10px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; }
+    .nav { display: grid; gap: 5px; }
+    .nav button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border: 0; border-radius: 6px; background: transparent; color: #c9ddd5; text-align: left; transition: background .18s, color .18s; }
+    .nav button:hover, .nav button.active { background: #ffffff19; color: #fff; }
+    .nav-icon { display: inline-grid; place-items: center; width: 18px; color: var(--lime); font-size: 16px; }
+    .side-spacer { flex: 1; min-height: 35px; }
+    .invite { padding: 17px; border: 1px solid #ffffff24; border-radius: 7px; background: #ffffff0b; }
+    .invite strong { display: block; margin-bottom: 6px; font: 600 14px 'Space Grotesk', sans-serif; }
+    .invite p { margin: 0 0 14px; color: #b7d0c7; font-size: 12px; line-height: 1.55; }
+    .invite button { border: 0; background: transparent; color: var(--lime); font-weight: 700; padding: 0; }
+    .profile { display: flex; align-items: center; gap: 10px; margin: 22px 4px 0; padding-top: 16px; border-top: 1px solid #ffffff24; }
+    .avatar { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: #f2bd74; color: #4c3422; font-size: 12px; font-weight: 700; }
+    .profile-name { font-weight: 600; }
+    .profile-email { margin-top: 2px; color: #a7c3b9; font-size: 11px; }
+    .content { width: min(100%, 1440px); margin: 0 auto; padding: 34px clamp(22px, 4vw, 58px) 48px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 35px; }
+    .eyebrow { margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 0; font: 600 27px 'Space Grotesk', sans-serif; letter-spacing: 0; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .month-select { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--white); color: var(--ink); }
+    .month-select span:last-child { color: var(--muted); }
+    .primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 15px; border: 0; border-radius: 5px; background: var(--green); color: white; font-weight: 700; transition: background .18s, transform .18s; }
+    .primary:hover { background: #155e4b; transform: translateY(-1px); }
+    .icon-plus { font-size: 19px; line-height: 12px; }
+    .welcome { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
+    .welcome h2 { margin: 0 0 5px; font: 600 19px 'Space Grotesk', sans-serif; }
+    .welcome p { margin: 0; color: var(--muted); }
+    .quiet-link { border: 0; background: transparent; color: var(--green); font-weight: 700; padding: 8px 0; }
+    .overview { display: grid; grid-template-columns: minmax(240px, 1.35fr) repeat(2, minmax(170px, .8fr)); gap: 14px; margin-bottom: 24px; }
+    .summary, .stat { min-height: 151px; padding: 21px 23px; border-radius: 7px; }
+    .summary { position: relative; overflow: hidden; background: var(--green); color: #fff; }
+    .summary:after { position: absolute; right: -34px; bottom: -96px; width: 210px; height: 210px; border: 1px solid #ffffff24; border-radius: 50%; content: ''; }
+    .summary:before { position: absolute; right: 12px; bottom: -124px; width: 210px; height: 210px; border: 1px solid #ffffff24; border-radius: 50%; content: ''; }
+    .summary-label { color: #d1e8df; font-size: 12px; }
+    .summary-value { position: relative; z-index: 1; margin: 9px 0 12px; font: 600 34px 'Space Grotesk', sans-serif; letter-spacing: 0; }
+    .summary-note { display: inline-flex; align-items: center; gap: 6px; position: relative; z-index: 1; color: #e2f2eb; font-size: 12px; }
+    .summary-note b { color: var(--lime); }
+    .stat { background: var(--white); border: 1px solid var(--line); }
+    .stat-head { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; }
+    .stat-symbol { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; background: var(--mint); color: var(--green); font-size: 14px; }
+    .stat-value { margin: 17px 0 4px; font: 600 23px 'Space Grotesk', sans-serif; letter-spacing: 0; }
+    .stat-foot { color: var(--muted); font-size: 11px; }
+    .stat-foot strong { color: var(--green); font-weight: 700; }
+    .stat.owed .stat-symbol { background: var(--coral-pale); color: var(--coral); }
+    .stat.owed .stat-foot strong { color: var(--coral); }
+    .columns { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(270px, .8fr); gap: 24px; align-items: start; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 13px; }
+    .section-head h3 { margin: 0; font: 600 16px 'Space Grotesk', sans-serif; }
+    .section-head button { border: 0; padding: 4px 0; background: transparent; color: var(--green); font-size: 12px; font-weight: 700; }
+    .group-list, .activity-list { display: grid; gap: 10px; }
+    .group { display: flex; align-items: center; gap: 13px; min-height: 77px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 6px; background: var(--white); transition: border-color .2s, transform .2s; }
+    .group:hover { border-color: #b7d3c7; transform: translateY(-1px); }
+    .group-art { display: grid; place-items: center; flex: 0 0 auto; width: 43px; height: 43px; border-radius: 5px; background: #f4d28e; color: #684522; font-size: 19px; }
+    .group:nth-child(2) .group-art { background: #c9e8d9; color: #246951; }
+    .group:nth-child(3) .group-art { background: #f4cfc5; color: #904d3d; }
+    .group-main { flex: 1; min-width: 0; }
+    .group-main strong { display: block; overflow: hidden; margin-bottom: 4px; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+    .group-main small { color: var(--muted); font-size: 11px; }
+    .group-balance { text-align: right; white-space: nowrap; }
+    .group-balance strong { display: block; margin-bottom: 3px; color: var(--green); font-size: 12px; }
+    .group-balance small { color: var(--muted); font-size: 10px; }
+    .group-balance.negative strong { color: var(--coral); }
+    .activity { display: flex; align-items: start; gap: 11px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .activity:first-child { padding-top: 2px; }
+    .activity-icon { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: var(--mint); color: var(--green); font-size: 14px; }
+    .activity-copy { flex: 1; min-width: 0; }
+    .activity-copy strong { display: block; margin: 1px 0 5px; font-size: 12px; font-weight: 600; line-height: 1.45; }
+    .activity-copy small { color: var(--muted); font-size: 10px; }
+    .activity-amount { padding-top: 2px; color: var(--green); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .activity-amount.negative { color: var(--coral); }
+    .balance-box { margin-top: 25px; padding: 17px; border-radius: 6px; background: #e6f2eb; }
+    .balance-title { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 13px; font-size: 12px; font-weight: 700; }
+    .balance-title small { color: var(--muted); font-size: 10px; font-weight: 500; }
+    .balance-person { display: flex; align-items: center; gap: 9px; padding: 7px 0; }
+    .balance-person .avatar { width: 28px; height: 28px; font-size: 10px; }
+    .balance-person span:nth-child(2) { flex: 1; font-size: 11px; }
+    .balance-person strong { font-size: 11px; color: var(--green); }
+    .balance-person strong.negative { color: var(--coral); }
+    .mobile-nav { display: none; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 5; align-items: center; justify-content: center; padding: 20px; background: #10251f88; }
+    .modal-backdrop.open { display: flex; animation: fade-in .16s ease-out; }
+    .modal { width: min(100%, 440px); max-height: 90vh; overflow: auto; padding: 25px; border-radius: 7px; background: var(--white); box-shadow: var(--shadow); animation: rise-in .2s ease-out; }
+    .modal-head { display: flex; justify-content: space-between; align-items: start; margin-bottom: 20px; }
+    .modal-head h2 { margin: 0 0 5px; font: 600 20px 'Space Grotesk', sans-serif; }
+    .modal-head p { margin: 0; color: var(--muted); font-size: 12px; }
+    .close { border: 0; padding: 0 4px; background: transparent; color: var(--muted); font-size: 23px; line-height: 1; }
+    .field { display: grid; gap: 7px; margin: 14px 0; color: #53645d; font-size: 12px; font-weight: 600; }
+    .field input, .field select { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 4px; outline: 0; background: white; color: var(--ink); }
+    .field input:focus, .field select:focus { border-color: var(--green); box-shadow: 0 0 0 3px #1d765e1a; }
+    .split-choice { display: flex; gap: 8px; margin: 17px 0; }
+    .split-choice button { flex: 1; padding: 10px; border: 1px solid var(--line); border-radius: 4px; background: white; color: var(--muted); font-size: 12px; }
+    .split-choice button.selected { border-color: var(--green); background: var(--mint); color: var(--green-deep); font-weight: 700; }
+    .modal .primary { width: 100%; margin-top: 4px; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 8; padding: 13px 17px; border-radius: 5px; background: var(--green-deep); color: #fff; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transform: translateY(10px); transition: .2s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes rise-in { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 920px) {
+      .app { grid-template-columns: 205px minmax(0, 1fr); }
+      .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .summary { grid-column: 1 / -1; min-height: 137px; }
+      .columns { grid-template-columns: 1fr; }
+      .activity-side { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+      .balance-box { margin-top: 0; }
+    }
+    @media (max-width: 620px) {
+      .app { display: block; padding-bottom: 68px; }
+      .sidebar { display: none; }
+      .content { padding: 23px 17px 30px; }
+      .topbar { align-items: start; margin-bottom: 28px; }
+      .topbar h1 { font-size: 23px; }
+      .eyebrow { font-size: 11px; }
+      .top-actions { gap: 0; }
+      .month-select { display: none; }
+      .top-actions .primary { width: 39px; height: 39px; padding: 0; font-size: 0; }
+      .top-actions .icon-plus { font-size: 22px; }
+      .welcome { align-items: start; }
+      .welcome h2 { font-size: 17px; }
+      .welcome p { max-width: 230px; font-size: 12px; line-height: 1.5; }
+      .quiet-link { font-size: 11px; white-space: nowrap; }
+      .overview { gap: 9px; }
+      .summary, .stat { padding: 17px; }
+      .summary { min-height: 140px; }
+      .summary-value { font-size: 31px; }
+      .stat { min-height: 132px; }
+      .stat-value { font-size: 20px; }
+      .columns { gap: 25px; }
+      .activity-side { display: block; }
+      .balance-box { margin-top: 20px; }
+      .mobile-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 3; display: grid; grid-template-columns: repeat(4, 1fr); padding: 7px 8px max(7px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
+      .mobile-nav button { display: grid; justify-items: center; gap: 3px; border: 0; background: transparent; color: var(--muted); font-size: 9px; }
+      .mobile-nav button span:first-child { font-size: 17px; }
+      .mobile-nav button.active { color: var(--green); font-weight: 700; }
+      .toast { right: 12px; bottom: 78px; left: 12px; text-align: center; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">↗</span> spliteasy</div>
+      <div class="side-label">Workspace</div>
+      <nav class="nav" aria-label="Main navigation">
+        <button class="active" data-page="Overview"><span class="nav-icon">◫</span>Overview</button>
+        <button data-page="Your groups"><span class="nav-icon">◉</span>Your groups</button>
+        <button data-page="All expenses"><span class="nav-icon">⇄</span>All expenses</button>
+        <button data-page="Friends"><span class="nav-icon">♧</span>Friends</button>
+      </nav>
+      <div class="side-label">Manage</div>
+      <nav class="nav" aria-label="Manage">
+        <button data-page="Recurring bills"><span class="nav-icon">↻</span>Recurring bills</button>
+        <button data-page="Settings"><span class="nav-icon">⚙</span>Settings</button>
+      </nav>
+      <div class="side-spacer"></div>
+      <div class="invite">
+        <strong>Good things are shared.</strong>
+        <p>Bring your people in and keep every shared cost in one place.</p>
+        <button data-toast="Invite link copied">Invite a friend&nbsp; ↗</button>
+      </div>
+      <div class="profile"><div class="avatar">AK</div><div><div class="profile-name">Aarav Kumar</div><div class="profile-email">Personal account</div></div></div>
+    </aside>
+
+    <main class="content">
+      <header class="topbar">
+        <div><div class="eyebrow">Friday, 4 December 2026</div><h1>Your money, in good company.</h1></div>
+        <div class="top-actions"><button class="month-select" data-toast="Showing December 2026"><span>December 2026</span><span>⌄</span></button><button class="primary" id="openExpense"><span class="icon-plus">+</span> Add expense</button></div>
+      </header>
+
+      <section class="welcome">
+        <div><h2>Here's the shared picture</h2><p>Your balances are up to date across all your groups.</p></div>
+        <button class="quiet-link" data-toast="All balances are up to date">View all balances&nbsp; →</button>
+      </section>
+
+      <section class="overview" aria-label="Balance summary">
+        <div class="summary"><div class="summary-label">Your overall balance</div><div class="summary-value">+₹4,250.00</div><div class="summary-note"><b>↑</b> You are owed more than you owe</div></div>
+        <div class="stat"><div class="stat-head"><span>You're owed</span><span class="stat-symbol">↙</span></div><div class="stat-value">₹5,750</div><div class="stat-foot">Across <strong>4 friends</strong></div></div>
+        <div class="stat owed"><div class="stat-head"><span>You owe</span><span class="stat-symbol">↗</span></div><div class="stat-value">₹1,500</div><div class="stat-foot">Across <strong>2 friends</strong></div></div>
+      </section>
+
+      <section class="columns">
+        <div class="group-side">
+          <div class="section-head"><h3>Your groups</h3><button data-toast="Your groups are up to date">See all&nbsp; →</button></div>
+          <div class="group-list">
+            <article class="group"><div class="group-art">⌂</div><div class="group-main"><strong>Maple House</strong><small>4 people · 3 days ago</small></div><div class="group-balance"><strong>you get ₹3,200</strong><small>2 open expenses</small></div></article>
+            <article class="group"><div class="group-art">✳</div><div class="group-main"><strong>Goa, December</strong><small>5 people · Yesterday</small></div><div class="group-balance negative"><strong>you owe ₹850</strong><small>1 open expense</small></div></article>
+            <article class="group"><div class="group-art">☕</div><div class="group-main"><strong>Friday Lunch Club</strong><small>3 people · 5 days ago</small></div><div class="group-balance"><strong>you get ₹1,050</strong><small>2 open expenses</small></div></article>
+          </div>
+          <div class="balance-box">
+            <div class="balance-title"><span>People to settle with</span><small>2 open balances</small></div>
+            <div class="balance-person"><span class="avatar" style="background:#e8c2ad;color:#603c2c">MS</span><span>Meera Shah owes you</span><strong>₹3,200</strong></div>
+            <div class="balance-person"><span class="avatar" style="background:#c9d8f2;color:#344968">RD</span><span>You owe Rohan Das</span><strong class="negative">₹850</strong></div>
+            <div class="balance-person"><span class="avatar" style="background:#d6e0a0;color:#46552c">NP</span><span>Neel Patel owes you</span><strong>₹1,050</strong></div>
+          </div>
+        </div>
+
+        <aside class="activity-side">
+          <div class="recent">
+            <div class="section-head"><h3>Recent activity</h3><button data-toast="Showing all activity">View all&nbsp; →</button></div>
+            <div class="activity-list" id="activityList">
+              <div class="activity"><div class="activity-icon">⌂</div><div class="activity-copy"><strong>Internet · Maple House</strong><small>You paid · Dec 2</small></div><div class="activity-amount">+₹1,200</div></div>
+              <div class="activity"><div class="activity-icon" style="background:#fff0eb;color:#e9775e">↗</div><div class="activity-copy"><strong>Stay · Goa, December</strong><small>Rohan paid · Dec 1</small></div><div class="activity-amount negative">−₹850</div></div>
+              <div class="activity"><div class="activity-icon" style="background:#f8efd9;color:#926c20">☕</div><div class="activity-copy"><strong>Lunch · Friday Lunch Club</strong><small>You paid · Nov 29</small></div><div class="activity-amount">+₹450</div></div>
+            </div>
+          </div>
+          <div class="recent recurring">
+            <div class="section-head"><h3>Coming up</h3><button data-page="Recurring bills">Manage&nbsp; →</button></div>
+            <div class="activity"><div class="activity-icon" style="background:#edf0d5;color:#596b25">↻</div><div class="activity-copy"><strong>Rent · Maple House</strong><small>Due Dec 10 · Monthly</small></div><div class="activity-amount">₹28,000</div></div>
+            <div class="activity"><div class="activity-icon" style="background:#e9e9f4;color:#56567c">↻</div><div class="activity-copy"><strong>Wi-Fi · Maple House</strong><small>Due Dec 14 · Monthly</small></div><div class="activity-amount">₹1,200</div></div>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button class="active" data-page="Overview"><span>◫</span><span>Home</span></button>
+    <button data-page="Your groups"><span>◉</span><span>Groups</span></button>
+    <button data-page="All expenses"><span>⇄</span><span>Activity</span></button>
+    <button data-page="Friends"><span>♧</span><span>Friends</span></button>
+  </nav>
+
+  <div class="modal-backdrop" id="expenseModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <form class="modal" id="expenseForm">
+      <div class="modal-head"><div><h2 id="modalTitle">Add an expense</h2><p>Keep the group in the loop.</p></div><button class="close" type="button" id="closeExpense" aria-label="Close">×</button></div>
+      <label class="field">What was it for?<input id="expenseName" placeholder="e.g. Monthly rent" required></label>
+      <label class="field">Amount<input id="expenseAmount" type="number" min="1" step="0.01" placeholder="₹ 0.00" required></label>
+      <label class="field">Paid by<select id="expensePayer"><option>You</option><option>Meera Shah</option><option>Rohan Das</option><option>Neel Patel</option></select></label>
+      <label class="field">Group<select id="expenseGroup"><option>Maple House</option><option>Goa, December</option><option>Friday Lunch Club</option></select></label>
+      <div class="field">Split between</div>
+      <div class="split-choice"><button type="button" class="selected">Everyone equally</button><button type="button">Choose people</button></div>
+      <button class="primary" type="submit">Save expense</button>
+    </form>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const modal = document.getElementById('expenseModal');
+    const form = document.getElementById('expenseForm');
+    const toast = document.getElementById('toast');
+    let toastTimer;
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    document.getElementById('openExpense').addEventListener('click', () => modal.classList.add('open'));
+    document.getElementById('closeExpense').addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', event => { if (event.target === modal) modal.classList.remove('open'); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') modal.classList.remove('open'); });
+
+    document.querySelectorAll('[data-toast]').forEach(button => button.addEventListener('click', () => showToast(button.dataset.toast)));
+    document.querySelectorAll('[data-page]').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('[data-page]').forEach(item => item.classList.remove('active'));
+      document.querySelectorAll(`[data-page="${button.dataset.page}"]`).forEach(item => item.classList.add('active'));
+      if (button.dataset.page !== 'Overview') showToast(`${button.dataset.page} view selected`);
+    }));
+
+    document.querySelectorAll('.split-choice button').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('.split-choice button').forEach(item => item.classList.remove('selected'));
+      button.classList.add('selected');
+    }));
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const description = document.getElementById('expenseName').value.trim();
+      const amount = Number(document.getElementById('expenseAmount').value);
+      const group = document.getElementById('expenseGroup').value;
+      if (!description || !amount) return;
+      const row = document.createElement('div');
+      row.className = 'activity';
+      row.innerHTML = `<div class="activity-icon">＋</div><div class="activity-copy"><strong></strong><small>You paid · Just now</small></div><div class="activity-amount"></div>`;
+      row.querySelector('strong').textContent = `${description} · ${group}`;
+      row.querySelector('.activity-amount').textContent = `+₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('activityList').prepend(row);
+      modal.classList.remove('open');
+      form.reset();
+      showToast('Expense added to recent activity');
+    });
+  </script>
+</body>
+</html>
