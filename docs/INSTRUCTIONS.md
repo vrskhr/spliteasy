@@ -61,9 +61,9 @@ Open http://localhost:8080. The server (`scripts/dev-server.py`) sends no-cache 
 Settling up happens outside the app (cash, bank, UPI); there is no payment processing.
 
 ## 5. Branches and deploying (GitHub Pages)
-- `main` is **v1**; `v2-bill-scan` is **v2** (scan a bill, by-item split, mic). They stay separate; nothing is merged unless you decide to.
+- `v1-basic` is **v1**; `v2-bill-scan` is **v2** (scan a bill, by-item split, mic); `v3-statements` is **v3** (password reset, edit expense, search, statements). They stay separate; nothing is merged unless you decide to.
 - Pages can serve only one branch, so the site is published from a third branch, `gh-pages`: v1 at `https://vrskhr.github.io/spliteasy/` and v2 at `https://vrskhr.github.io/spliteasy/v2/`. One-time: GitHub → Settings → Pages → Branch **gh-pages** / `(root)` → Save.
-- `gh-pages` is a snapshot. After changing `main` or `v2-bill-scan`, rebuild it (ask Claude: "rebuild gh-pages") or the live site stays old.
+- `gh-pages` is a snapshot. After changing `v1-basic`, `v2-bill-scan` or `v3-statements`, rebuild it (ask Claude: "rebuild gh-pages") or the live site stays old.
 - Both versions use the same database and the same sign-in.
 
 ## 6. Put it on your iPhone
@@ -111,7 +111,7 @@ Playwright can't use a real microphone or photograph a paper bill; try those by 
 | "AI is not switched on yet" | Add the `GROQ_API_KEY` secret and deploy `ai-ask`. |
 | AI rename says needs migration 004 | Run `supabase/migrations/004_update_expense.sql`. |
 | Microphone button missing / does nothing | Browser lacks speech recognition (use Chrome/Edge/Safari) or microphone permission was blocked. |
-| `/v2/` shows 404 | Pages is still set to `main`: switch it to the `gh-pages` branch. |
+| `/v2/` shows 404 | Pages is set to another branch: switch it to the `gh-pages` branch. |
 | Live site missing a new change | `gh-pages` is a snapshot: rebuild it. |
 | Photo upload fails | Image under 6 MB and you must be a group member. |
 | Not live | Realtime enabled for `expenses`, `expense_shares`, `group_members`, `messages`. |

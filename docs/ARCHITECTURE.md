@@ -50,4 +50,4 @@ Browser (`web/`) -> Supabase Auth, Postgres (RLS + security-definer RPCs), Stora
 | Database | new numbered file in `supabase/migrations/` |
 
 ## Branches
-`main` is v1 (old flat layout, no scan). `v2-bill-scan` is v2 and holds this structure. `gh-pages` is a deploy snapshot; see [INSTRUCTIONS.md](INSTRUCTIONS.md) section 5.
+`v1-basic` is v1 (old flat layout, no scan). `v2-bill-scan` is v2 and `v3-statements` is v3; both use this structure. `gh-pages` is a deploy snapshot; see [INSTRUCTIONS.md](INSTRUCTIONS.md) section 5.

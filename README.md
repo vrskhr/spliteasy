@@ -37,10 +37,10 @@ Commands: `npm run build`, `npm run typecheck`, `npm run dev`, `npm run test:e2e
 3. Deploy `supabase/functions/ai-ask`, `ai-expense` and `ai-bill` (the bill scanner, uses Groq model `qwen/qwen3.8-27b`) from the dashboard, or the Supabase CLI/MCP.
 
 ### Branches and GitHub Pages
-- `main` is v1; `v2-bill-scan` is v2 (bill scanning, by-item split, mic). They are kept separate.
+- `v1-basic` is v1; `v2-bill-scan` is v2 (bill scanning, by-item split, mic); `v3-statements` is v3 (password reset, edit, search, statements). They are kept separate.
 - Pages serves one branch, so the live site comes from `gh-pages`: v1 at the root and v2 in `/v2/` (Settings → Pages → Branch `gh-pages` / root). `gh-pages` is a snapshot that must be rebuilt after changes.
 
-For a single-version site you can instead use Settings → Pages → **Deploy from a branch** → `main` / `(root)`. Then add `https://<you>.github.io/<repo>/` to Supabase → Authentication → URL Configuration (Site URL and Redirect URLs).
+For a single-version site you can instead use Settings → Pages → **Deploy from a branch** → `v1-basic` / `(root)`. Then add `https://<you>.github.io/<repo>/` to Supabase → Authentication → URL Configuration (Site URL and Redirect URLs).
 
 ### Install on iPhone
 Deploy the folder to any static **HTTPS** host (Netlify, Vercel, GitHub Pages, Cloudflare Pages; no build step), add the URL to Supabase Redirect URLs, open it in Safari, then Share → **Add to Home Screen**.
