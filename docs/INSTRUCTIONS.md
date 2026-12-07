@@ -61,7 +61,7 @@ Open http://localhost:8080. The server (`scripts/dev-server.py`) sends no-cache 
 Settling up happens outside the app (cash, bank, UPI); there is no payment processing.
 
 ## 5. Branches and deploying (GitHub Pages)
-- `v1-basic` is **v1**; `v2-bill-scan` is **v2** (scan a bill, by-item split, mic); `v3-statements` is **v3** (password reset, edit expense, search, statements). They stay separate; nothing is merged unless you decide to.
+- `v1-basic` is **v1**; `v2-bill-scan` is **v2** (scan a bill, by-item split, mic); `v3-statements` is **v3** (password reset, edit expense, search, statements). They are frozen backups; `main` holds the latest version and is where new work goes.
 - Pages can serve only one branch, so the site is published from a third branch, `gh-pages`: v1 at `https://vrskhr.github.io/spliteasy/` and v2 at `https://vrskhr.github.io/spliteasy/v2/`. One-time: GitHub → Settings → Pages → Branch **gh-pages** / `(root)` → Save.
 - `gh-pages` is a snapshot. After changing `v1-basic`, `v2-bill-scan` or `v3-statements`, rebuild it (ask Claude: "rebuild gh-pages") or the live site stays old.
 - Both versions use the same database and the same sign-in.

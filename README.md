@@ -37,7 +37,7 @@ Commands: `npm run build`, `npm run typecheck`, `npm run dev`, `npm run test:e2e
 3. Deploy `supabase/functions/ai-ask`, `ai-expense` and `ai-bill` (the bill scanner, uses Groq model `qwen/qwen3.8-27b`) from the dashboard, or the Supabase CLI/MCP.
 
 ### Branches and GitHub Pages
-- `v1-basic` is v1; `v2-bill-scan` is v2 (bill scanning, by-item split, mic); `v3-statements` is v3 (password reset, edit, search, statements). They are kept separate.
+- `v1-basic` is v1; `v2-bill-scan` is v2 (bill scanning, by-item split, mic); `v3-statements` is v3 (password reset, edit, search, statements). These three are frozen backups; `main` holds the latest version and is where new work goes.
 - Pages serves one branch, so the live site comes from `gh-pages`: v1 at the root and v2 in `/v2/` (Settings → Pages → Branch `gh-pages` / root). `gh-pages` is a snapshot that must be rebuilt after changes.
 
 For a single-version site you can instead use Settings → Pages → **Deploy from a branch** → `v1-basic` / `(root)`. Then add `https://<you>.github.io/<repo>/` to Supabase → Authentication → URL Configuration (Site URL and Redirect URLs).

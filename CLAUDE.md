@@ -51,7 +51,7 @@ Per member: `+= amount` if they paid, `-= share` per share. `groupNet()` is per 
 - The client snaps near-miss names in AI answers to real member names (`fixNames`); the prompt also forbids changing names.
 - Session is persisted (`storageKey: 'spliteasy-auth'`), so users stay signed in.
 
-## v3 additions (branch `v3-statements`)
+## v3 additions
 - **Forgot password** (`password.ts`): emails a reset link back to the current page, then `#passwordModal` sets the new one. The page URL must be listed in Supabase → Authentication → URL Configuration → Redirect URLs.
 - **Edit expense** (`edit-expense.ts`): reuses the Add expense form; same permission as delete; the group is fixed; settlements are not editable; by-item bills reopen as exact amounts. Needs migration `005`.
 - **Search and CSV export** (`search.ts`): filters on All expenses; "Export CSV" there and on a group page.
@@ -68,8 +68,9 @@ Per member: `+= amount` if they paid, `-= share` per share. `groupNet()` is per 
 - AI can only add (propose) and rename/re-date; it never deletes or changes amounts. Every AI write needs an explicit Confirm click.
 
 ## Branches and deployment
-- `v3-statements` = v2 plus password reset, edit expense, search and CSV export; deployed at https://vrskhr.github.io/spliteasy/v3/.
-- `v1-basic` (formerly `main`) = **v1** (no bill scan). `v2-bill-scan` = **v2** (scan a bill, by-item split, mic button). They are kept **separate on purpose; do not merge unless the user asks**.
+- `main` = **the latest version; do all new work here**. When a version is finished, save it as a backup branch (`vN-name`); backup branches stay frozen.
+- `v3-statements` = backup of v3: v2 plus password reset, edit expense, search and CSV export; deployed at https://vrskhr.github.io/spliteasy/v3/.
+- `v1-basic` (backup) = **v1** (no bill scan). `v2-bill-scan` = **v2** (scan a bill, by-item split, mic button). They are kept **separate on purpose; do not merge unless the user asks**.
 - GitHub Pages serves one branch only, so the live site is built from `gh-pages`: v1 at the root (https://vrskhr.github.io/spliteasy/) and v2 in `/v2/` (https://vrskhr.github.io/spliteasy/v2/). `gh-pages` is a **snapshot**: rebuild it (orphan branch; `git archive v1-basic` into the root and `git archive v2-bill-scan web` into `v2/` with `--strip-components=1`, and the same for `v3-statements` into `v3/` (v2's and v3's deployable folder is `web/`; `v1-basic` still has the old flat layout at its root), add `.nojekyll`, force-push) after changing any version branch, or the live site goes stale. Pages must be set to Settings → Pages → Branch `gh-pages` / root (done by the user in the GitHub UI; the `gh` CLI is not installed).
 - Both versions share one Supabase project/database and the same `spliteasy-auth` session. v2 needs no schema change beyond `004`; deploy `ai-bill` for scanning.
 - Commits made by Claude end with the `Co-Authored-By` line from the harness.
