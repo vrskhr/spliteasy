@@ -16,10 +16,10 @@ SplitEasy is a Splitwise-style shared-expense app. People sign in, create **grou
 ## Repo map
 | Path | Purpose |
 |---|---|
-| `src/` | **TypeScript source. Edit here, never in `web/js/app.js`.** `types.ts` (shared types), `core/` (state, format, ui, balances, ai-text), `features/` (auth, data, pages, groups, setup, chat, voice, friends, expense-form, scan, expense-save), `app/` (legacy, init). Compiled to ONE classic script; all files share one global scope; compile order = `files` in `tsconfig.json` (`app/init.ts` last). See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). |
+| `src/` | **TypeScript source. Edit here, never in `web/js/app.js`.** `types.ts` (shared types), `core/` (state, format, ui, balances, ai-text), `features/` (auth, password, edit-expense, search, statement, data, pages, groups, setup, chat, voice, friends, expense-form, scan, expense-save), `app/` (legacy, init). Compiled to ONE classic script; all files share one global scope; compile order = `files` in `tsconfig.json` (`app/init.ts` last). See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). |
 | `web/` | The deployable static site. `index.html` (single page: `#authView`, `#appView`, modals incl. `#billModal`, chat panel with `#chatMic`), `css/style.css`, `sw.js`, `manifest.json`, `icon.svg`, `supabase-config.js` (public values only; copy from `supabase-config.example.js`). |
 | `web/js/app.js`, `web/sql/` | **Generated** by `npm run build` (committed so the site works without a build). Do not hand-edit. |
-| `supabase/migrations/` | `001_schema.sql` (tables, RLS, RPCs, storage, realtime), `002_invites_and_friends.sql`, `003_chat.sql`, `004_update_expense.sql` (`update_expense` RPC). Numbered, re-runnable. |
+| `supabase/migrations/` | `001_schema.sql` (tables, RLS, RPCs, storage, realtime), `002_invites_and_friends.sql`, `003_chat.sql`, `004_update_expense.sql` (`update_expense` RPC), `005_edit_expense.sql` (`edit_expense` RPC, v3). Numbered, re-runnable. |
 | `supabase/functions/ai-ask`, `ai-expense`, `ai-bill` | Edge Functions. `ai-ask` returns `{kind:'answer'|'expense'|'edit'}` (saves nothing); `ai-expense` is the "Describe it" box; `ai-bill` is the bill scanner (image in, `{merchant,date,items[{name,price}],tax,tip,total}` out; vision model `qwen/qwen3.8-27b`). |
 | `design/` | `prototype.html` (visual mock), `tokens.md` (colours/type/shape), `screens.md` (screens and flows). Update with any visual change. |
 | `docs/` | `ARCHITECTURE.md` (layout and build) and `INSTRUCTIONS.md` (setup, usage, deploy, testing, troubleshooting). |
@@ -38,7 +38,7 @@ SplitEasy is a Splitwise-style shared-expense app. People sign in, create **grou
 - Storage bucket `group-receipts` (private, 6 MB, images, path `<group_id>/<uuid>.<ext>`, signed URLs).
 
 ### RPCs the client calls (security definer, granted to `authenticated` only)
-`create_group`, `create_group_invite`, `accept_group_invite`, `create_expense`, `add_placeholder_member`, `remove_placeholder_member`, `claim_placeholder`, `update_expense`. Writes to groups/members/expenses/shares go through RPCs — there are intentionally no insert/update policies on those tables (a delete policy exists on `expenses`). `messages` has its own insert/delete policies.
+`create_group`, `create_group_invite`, `accept_group_invite`, `create_expense`, `add_placeholder_member`, `remove_placeholder_member`, `claim_placeholder`, `update_expense`, `edit_expense` (v3). Writes to groups/members/expenses/shares go through RPCs — there are intentionally no insert/update policies on those tables (a delete policy exists on `expenses`). `messages` has its own insert/delete policies.
 
 ### Balance logic
 Per member: `+= amount` if they paid, `-= share` per share. `groupNet()` is per group; `pairwise()` is net between me and each person; `suggestSettlements()` is greedy debt simplification; `friendEffect()` is what one expense means between me and one friend. All computed client-side.
@@ -51,6 +51,12 @@ Per member: `+= amount` if they paid, `-= share` per share. `groupNet()` is per 
 - The client snaps near-miss names in AI answers to real member names (`fixNames`); the prompt also forbids changing names.
 - Session is persisted (`storageKey: 'spliteasy-auth'`), so users stay signed in.
 
+## v3 additions (branch `v3`)
+- **Forgot password** (`password.ts`): emails a reset link back to the current page, then `#passwordModal` sets the new one. The page URL must be listed in Supabase → Authentication → URL Configuration → Redirect URLs.
+- **Edit expense** (`edit-expense.ts`): reuses the Add expense form; same permission as delete; the group is fixed; settlements are not editable; by-item bills reopen as exact amounts. Needs migration `005`.
+- **Search and CSV export** (`search.ts`): filters on All expenses; "Export CSV" there and on a group page.
+- **Statements** (`statement.ts`): Friend page "Send statement" (share sheet or copy) and "Download Excel" (`core/xlsx.ts`, a small built-in .xlsx writer; +green / −red) cover only what is between you and that friend; an expense has "Share this bill".
+
 ## Conventions and rules
 - **Money is integer cents (`amount_cents`)**, never floats. Convert with `Math.round(x * 100)`. `equalShares()` spreads the remainder one cent at a time.
 - **Never put the Supabase secret / `service_role` key, the DB password or the Groq key in tracked files or the browser.** Only the publishable key is public. If a secret appears in chat, tell the user to rotate it. (The DB password in `.env` was rejected on the last attempt, so it may already be rotated.)
@@ -58,12 +64,13 @@ Per member: `+= amount` if they paid, `-= share` per share. `groupNet()` is per 
 - Schema changes: add a numbered file under `supabase/migrations/` (keep it re-runnable), apply with the Supabase MCP `apply_migration`, then run `npm run build` so `web/sql/` gets the copy. Deploy functions with `deploy_edge_function`.
 - Render user text with `textContent` or `esc()`; the AI Markdown renderer escapes first.
 - No runtime dependencies. Edit `src/**/*.ts`, then run `npm run typecheck` and `npm run build`, and commit the regenerated `web/js/app.js`. Style: 2-space indent, single quotes, small named functions, `$('id')` helper (returns `any`). Types for data live in `src/types.ts`; `strict` is off.
-- **Bump cache-busters** when shell files change: `?v=N` on `css/style.css`, `supabase-config.js` and `js/app.js` in `web/index.html`, and `CACHE_NAME` in `web/sw.js` (currently v36).
+- **Bump cache-busters** when shell files change: `?v=N` on `css/style.css`, `supabase-config.js` and `js/app.js` in `web/index.html`, and `CACHE_NAME` in `web/sw.js` (currently v37).
 - AI can only add (propose) and rename/re-date; it never deletes or changes amounts. Every AI write needs an explicit Confirm click.
 
 ## Branches and deployment
+- `v3` = v2 plus password reset, edit expense, search and CSV export; deployed at https://vrskhr.github.io/spliteasy/v3/.
 - `main` = **v1** (no bill scan). `v2-bill-scan` = **v2** (scan a bill, by-item split, mic button). They are kept **separate on purpose; do not merge unless the user asks**.
-- GitHub Pages serves one branch only, so the live site is built from `gh-pages`: v1 at the root (https://vrskhr.github.io/spliteasy/) and v2 in `/v2/` (https://vrskhr.github.io/spliteasy/v2/). `gh-pages` is a **snapshot**: rebuild it (orphan branch; `git archive main` into the root and `git archive v2-bill-scan web` into `v2/` with `--strip-components=1` (v2's deployable folder is `web/`; `main`/v1 still has the old flat layout at its root), add `.nojekyll`, force-push) after changing either branch, or the live site goes stale. Pages must be set to Settings → Pages → Branch `gh-pages` / root (done by the user in the GitHub UI; the `gh` CLI is not installed).
+- GitHub Pages serves one branch only, so the live site is built from `gh-pages`: v1 at the root (https://vrskhr.github.io/spliteasy/) and v2 in `/v2/` (https://vrskhr.github.io/spliteasy/v2/). `gh-pages` is a **snapshot**: rebuild it (orphan branch; `git archive main` into the root and `git archive v2-bill-scan web` into `v2/` with `--strip-components=1`, and the same for `v3` into `v3/` (v2's and v3's deployable folder is `web/`; `main`/v1 still has the old flat layout at its root), add `.nojekyll`, force-push) after changing either branch, or the live site goes stale. Pages must be set to Settings → Pages → Branch `gh-pages` / root (done by the user in the GitHub UI; the `gh` CLI is not installed).
 - Both versions share one Supabase project/database and the same `spliteasy-auth` session. v2 needs no schema change beyond `004`; deploy `ai-bill` for scanning.
 - Commits made by Claude end with the `Co-Authored-By` line from the harness.
 
@@ -75,7 +82,7 @@ Per member: `+= amount` if they paid, `-= share` per share. `groupNet()` is per 
 - After DB changes run the Supabase MCP `get_advisors` (security).
 
 ## Known gaps / roadmap
-- AI cannot change amounts/payers/splits or delete (use the expense screen).
+- AI cannot change amounts/payers/splits or delete (use the expense screen; editing there is v3 only).
 - No percentage/shares split, no push notifications, no multi-currency.
 - iPhone install uses `icon.svg`; iOS prefers a 180×180 PNG apple-touch-icon.
 - Email confirmation is **off** in this project's Supabase; turn it on again before a public launch (the built-in mailer has a low rate limit).

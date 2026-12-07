@@ -1,8 +1,11 @@
 // Wire every button and start the app.
 /* ---------------- wiring ---------------- */
 function init() {
-  $('authModeButton').addEventListener('click', () => { authMode = authMode === 'signin' ? 'signup' : 'signin'; updateAuthMode(); });
+  $('authModeButton').addEventListener('click', () => { authMode = authMode === 'signin' ? 'signup' : 'signin'; linkError = ''; updateAuthMode(); });
   $('authForm').addEventListener('submit', handleAuthSubmit);
+  $('forgotButton').addEventListener('click', () => { authMode = 'forgot'; linkError = ''; updateAuthMode(); });
+  $('passwordForm').addEventListener('submit', saveNewPassword);
+  $('page').addEventListener('input', filtersChanged);
   $('signOutButton').addEventListener('click', signOut);
   $('navAccount').addEventListener('click', () => { if (confirm(`Sign out of ${me?.email || 'SplitEasy'}?`)) signOut(); });
   $('openExpense').addEventListener('click', openExpenseForm);
@@ -75,6 +78,13 @@ function init() {
     else if (act === 'add-expense') openExpenseForm();
     else if (act === 'open-expense') openExpense(id);
     else if (act === 'delete-expense') deleteExpense(id);
+    else if (act === 'edit-expense') openEditForm(id);
+    else if (act === 'export-csv') downloadCsv(filteredExpenses());
+    else if (act === 'export-group') downloadCsv(expenses.filter(x => x.group_id === groupId), groupById(groupId)?.name);
+    else if (act === 'clear-filters') clearFilters();
+    else if (act === 'share-statement') shareStatement();
+    else if (act === 'download-statement') downloadStatement();
+    else if (act === 'share-bill') shareBill(id);
     else if (act === 'invite') makeInvite();
     else if (act === 'copy-invite') copyInvite();
     else if (act === 'share-invite') shareInvite();
@@ -87,13 +97,15 @@ function init() {
   }
   if (!configured) { $('configNotice').hidden = false; $('authSubmit').disabled = true; return; }
 
-  client.auth.onAuthStateChange((_event, session) => {
+  client.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') openPasswordModal();
     if (session?.user) queueMicrotask(() => openWorkspace(session.user));
     else { me = null; groups = []; expenses = []; showAuth(); }
   });
   client.auth.getSession().then(({ data, error }) => {
     if (error) return setAuthError(error.message);
     if (data.session?.user) openWorkspace(data.session.user); else showAuth();
+    if (data.session?.user && openedFromResetLink && $('passwordModal').hidden) openPasswordModal();
   });
 }
 

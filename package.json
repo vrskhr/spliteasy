@@ -1,6 +1,6 @@
 {
   "name": "spliteasy",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "description": "SplitEasy: a Splitwise-style shared-expense PWA (TypeScript source, static output in web/).",
   "scripts": {

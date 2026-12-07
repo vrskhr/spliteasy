@@ -9,6 +9,10 @@ const LEGACY_KEY = 'spliteasy-v1';
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const config = window.SPLITEASY_CONFIG || {};
 const configured = Boolean(config.supabaseUrl && config.supabaseAnonKey && window.supabase?.createClient);
+// Read what an email link put in the address bar before supabase-js removes it.
+const linkParams = new URLSearchParams(location.hash.slice(1));
+const openedFromResetLink = linkParams.get('type') === 'recovery';
+let linkError = linkParams.get('error_description') ? 'That email link is invalid or has expired. Use “Forgot password?” to get a new one.' : '';
 // Keep the user signed in: the session is stored in localStorage and refreshed automatically.
 const client = configured ? window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'spliteasy-auth' }
@@ -67,6 +71,8 @@ const symbolize = text => String(text).replace(/₹/g, '$');
 /* ---------------- small helpers ---------------- */
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = cents => currency.format(Math.abs(cents) / 100);
+// "+$50.00" / "−$25.00": the sign shows which way a balance moved.
+const signedMoney = cents => `${cents > 0 ? '+' : cents < 0 ? '−' : ''}${money(cents)}`;
 const today = () => new Date().toISOString().slice(0, 10);
 const shortDate = d => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 const initials = name => String(name).trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';
@@ -82,6 +88,86 @@ function nameOf(id, raw = false) {
 }
 const groupById = id => groups.find(g => g.id === id);
 const isSettlement = e => e.description === 'Settlement' && e.shares.length === 1;
+// A very small .xlsx writer (one sheet, no libraries): XML files packed into an uncompressed zip.
+/* ---------------- Excel files ---------------- */
+// Cell styles, in the order of <cellXfs> below.
+const XS = { plain: 0, title: 1, head: 2, text: 3, date: 4, money: 5, plus: 6, minus: 7, zero: 8, bold: 9, note: 10 };
+const xmlText = (value) => value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+// Excel stores a date as the number of days since 30 December 1899.
+const excelDate = (d) => (Date.parse(`${d}T00:00:00Z`) - Date.UTC(1899, 11, 30)) / 86400000;
+function sheetXml(rows, widths, headerRow) {
+    const body = rows.map((row, r) => `<row r="${r + 1}">${row.map((cell, c) => {
+        if (!cell)
+            return '';
+        const ref = `${String.fromCharCode(65 + c)}${r + 1}`;
+        return typeof cell.v === 'number' ? `<c r="${ref}" s="${cell.s}"><v>${cell.v}</v></c>`
+            : `<c r="${ref}" s="${cell.s}" t="inlineStr"><is><t xml:space="preserve">${xmlText(cell.v)}</t></is></c>`;
+    }).join('')}</row>`).join('');
+    return `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="${headerRow}" topLeftCell="A${headerRow + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>
+<sheetData>${body}</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToHeight="0"/></worksheet>`;
+}
+function stylesXml() {
+    const font = (color, extra = '') => `<font>${extra}<sz val="11"/><color rgb="FF${color}"/><name val="Calibri"/></font>`;
+    const xf = (numFmt, fontId, fill = 0, border = 0) => `<xf numFmtId="${numFmt}" fontId="${fontId}" fillId="${fill}" borderId="${border}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>`;
+    const line = side => `<${side} style="thin"><color rgb="FFD5DDD6"/></${side}>`;
+    return `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="3"><numFmt numFmtId="164" formatCode="mmm d, yyyy"/><numFmt numFmtId="165" formatCode="&quot;$&quot;#,##0.00"/><numFmt numFmtId="166" formatCode="+&quot;$&quot;#,##0.00;\\-&quot;$&quot;#,##0.00;&quot;$&quot;0.00"/></numFmts>
+<fonts count="7">${font('172E28')}${font('174E42', '<b/>').replace('val="11"', 'val="16"')}${font('FFFFFF', '<b/>')}${font('137A3F', '<b/>')}${font('C62828', '<b/>')}${font('172E28', '<b/>')}${font('6B7772', '<i/>')}</fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF174E42"/></patternFill></fill></fills>
+<borders count="2"><border/><border>${line('left')}${line('right')}${line('top')}${line('bottom')}</border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="11">${xf(0, 0)}${xf(0, 1)}${xf(0, 2, 2, 1)}${xf(0, 0, 0, 1)}${xf(164, 0, 0, 1)}${xf(165, 0, 0, 1)}${xf(166, 3, 0, 1)}${xf(166, 4, 0, 1)}${xf(166, 0, 0, 1)}${xf(0, 5)}${xf(0, 6)}</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+}
+function crc32(bytes) {
+    let crc = 0xffffffff;
+    for (const byte of bytes) {
+        crc ^= byte;
+        for (let k = 0; k < 8; k++)
+            crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+}
+function zipFiles(files) {
+    const encoder = new TextEncoder();
+    const parts = [], directory = [];
+    // A zip record: little-endian numbers, each given as [value, number of bytes].
+    const record = (fields) => {
+        const out = [];
+        for (const [value, size] of fields)
+            for (let i = 0; i < size; i++)
+                out.push((value >>> (8 * i)) & 255);
+        return new Uint8Array(out);
+    };
+    let offset = 0;
+    for (const [path, content] of files) {
+        const name = encoder.encode(path), data = encoder.encode(content);
+        // version, UTF-8 flag, stored, time, date (1 Jan 1980), checksum, sizes, name length, extra length
+        const common = [[20, 2], [0x0800, 2], [0, 2], [0, 2], [0x21, 2], [crc32(data), 4], [data.length, 4], [data.length, 4], [name.length, 2], [0, 2]];
+        const local = record([[0x04034b50, 4], ...common]);
+        parts.push(local, name, data);
+        directory.push(record([[0x02014b50, 4], [20, 2], ...common, [0, 2], [0, 2], [0, 2], [0, 4], [offset, 4]]), name);
+        offset += local.length + name.length + data.length;
+    }
+    const size = directory.reduce((t, d) => t + d.length, 0);
+    return [...parts, ...directory, record([[0x06054b50, 4], [0, 2], [0, 2], [files.length, 2], [files.length, 2], [size, 4], [offset, 4], [0, 2]])];
+}
+function xlsxBlob(sheetName, rows, widths, headerRow) {
+    const pkg = 'http://schemas.openxmlformats.org/package/2006';
+    const doc = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    const kind = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+    const files = [
+        ['[Content_Types].xml', `<Types xmlns="${pkg}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${kind}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${kind}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${kind}.styles+xml"/></Types>`],
+        ['_rels/.rels', `<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${doc}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+        ['xl/workbook.xml', `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${doc}"><sheets><sheet name="${xmlText(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+        ['xl/_rels/workbook.xml.rels', `<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${doc}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${doc}/styles" Target="styles.xml"/></Relationships>`],
+        ['xl/styles.xml', stylesXml()],
+        ['xl/worksheets/sheet1.xml', sheetXml(rows, widths, headerRow)]
+    ];
+    return new Blob(zipFiles(files), { type: `${kind}.sheet` });
+}
 // Toast, notices and modal helpers.
 function showToast(message) {
     const toast = $('toast');
@@ -192,7 +278,7 @@ function showAuth() {
     chat.unread = 0;
     closeModals();
     $('authForm').reset();
-    setAuthError('');
+    setAuthError(linkError);
 }
 function showApp(user) {
     $('authView').hidden = true;
@@ -206,14 +292,16 @@ function showApp(user) {
     $('todayLabel').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 function updateAuthMode() {
-    const up = authMode === 'signup';
-    $('authTitle').textContent = up ? 'Create your account' : 'Welcome back';
+    const up = authMode === 'signup', forgot = authMode === 'forgot';
+    $('authTitle').textContent = up ? 'Create your account' : forgot ? 'Reset your password' : 'Welcome back';
+    $('passwordField').hidden = forgot;
+    $('forgotButton').hidden = up || forgot;
     $('displayNameField').hidden = !up;
     $('firstName').required = up;
     $('password').autocomplete = up ? 'new-password' : 'current-password';
-    $('authSubmit').textContent = up ? 'Create account' : 'Sign in';
-    $('authSwitchText').textContent = up ? 'Already have an account?' : 'New to SplitEasy?';
-    $('authModeButton').textContent = up ? 'Sign in' : 'Create an account';
+    $('authSubmit').textContent = up ? 'Create account' : forgot ? 'Send reset link' : 'Sign in';
+    $('authSwitchText').textContent = up ? 'Already have an account?' : forgot ? 'Remembered it?' : 'New to SplitEasy?';
+    $('authModeButton').textContent = up || forgot ? 'Sign in' : 'Create an account';
     setAuthError('');
 }
 async function handleAuthSubmit(event) {
@@ -222,6 +310,9 @@ async function handleAuthSubmit(event) {
         return setAuthError('Supabase is not configured. Follow the setup steps in README.md.');
     const email = $('email').value.trim();
     const password = $('password').value;
+    linkError = '';
+    if (authMode === 'forgot')
+        return sendResetLink(email);
     $('authSubmit').disabled = true;
     setAuthError('');
     try {
@@ -263,6 +354,56 @@ async function signOut() {
     if (error)
         showToast(error.message);
     showAuth();
+}
+// Forgot password: email a reset link, then choose a new password after opening it.
+/* ---------------- password reset ---------------- */
+async function sendResetLink(email) {
+    if (!email)
+        return setAuthError('Enter your email first.');
+    $('authSubmit').disabled = true;
+    setAuthError('');
+    try {
+        const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+        if (error)
+            throw error;
+        setAuthError('If that email has an account, a reset link is on its way. Open it on this device.', false);
+    }
+    catch (error) {
+        setAuthError(error.message || 'Could not send the reset link. Please try again.');
+    }
+    finally {
+        $('authSubmit').disabled = false;
+    }
+}
+function openPasswordModal() {
+    $('passwordForm').reset();
+    $('passwordError').hidden = true;
+    openModal('passwordModal');
+    $('newPassword').focus();
+}
+async function saveNewPassword(event) {
+    event.preventDefault();
+    const fail = message => { $('passwordError').textContent = message; $('passwordError').hidden = false; };
+    const password = $('newPassword').value;
+    if (password.length < 8)
+        return fail('Use at least 8 characters.');
+    if (password !== $('repeatPassword').value)
+        return fail('The two passwords do not match.');
+    $('passwordSave').disabled = true;
+    try {
+        const { error } = await client.auth.updateUser({ password });
+        if (error)
+            throw error;
+        $('passwordForm').reset();
+        $('passwordModal').hidden = true;
+        showToast('Password changed.');
+    }
+    catch (error) {
+        fail(error.message || 'Could not change the password.');
+    }
+    finally {
+        $('passwordSave').disabled = false;
+    }
 }
 // Load groups, people and expenses from Supabase; realtime subscription.
 /* ---------------- data ---------------- */
@@ -380,7 +521,11 @@ function render() {
     const title = { overview: 'Your money, in good company.', friends: 'Friends', groups: 'Your groups', activity: 'All expenses' }[page] || (page === 'friend' ? nameOf(friendId) : groupById(groupId)?.name) || 'Group';
     $('pageTitle').textContent = title;
     const view = { overview: renderOverview, friends: renderFriends, groups: renderGroups, activity: renderActivity, group: renderGroup, friend: renderFriend }[page];
+    // A live update can redraw the page while someone is typing in the search box: keep their place.
+    const typing = document.activeElement?.id === 'fText';
     $('page').innerHTML = view();
+    if (typing)
+        $('fText')?.focus();
 }
 function signed(value) {
     if (value > 0)
@@ -481,10 +626,11 @@ function renderFriend() {
         const g = groupById(e.group_id)?.name || '';
         return `<button class="row" data-act="open-expense" data-id="${e.id}"><span class="activity-icon ${settle ? 'settle' : v < 0 ? 'out' : ''}">${settle ? '🤝' : v < 0 ? '↗' : '↙'}</span>
       <div class="grow">${esc(settle ? `${nameOf(e.paid_by)} paid ${nameOf(e.shares[0].user_id)}` : e.description)}<small>${shortDate(e.expense_date)} · ${esc(nameOf(e.paid_by))} paid ${money(e.amount_cents)} · ${esc(g)}</small></div>
-      <div class="amt ${v < 0 ? 'neg' : ''}"><small>${label}</small>${money(v)}</div></button>`;
+      <div class="amt ${v < 0 ? 'neg' : ''}"><small>${label}</small>${signedMoney(v)}</div></button>`;
     }).join('');
     return `<button class="back" data-nav="friends">← Friends</button>
     <div class="total-bar">${avatar(fid, 'lg')}<div><div class="total-label">${esc(nameOf(fid))}${people[fid]?.placeholder ? ' · not on app yet' : ''}</div><div class="total-value">${headline}</div></div></div>
+    ${list.length ? '<div class="btn-group statement-actions"><button class="button soft small" data-act="share-statement">Send statement</button><button class="button soft small" data-act="download-statement">Download Excel</button></div>' : ''}
     <div class="section-head"><h3>Transactions with ${esc(nameOf(fid))}</h3><button class="button primary small" data-act="add-expense">+ Add expense</button></div>
     <div class="list">${rows || '<div class="empty">No shared expenses yet.</div>'}</div>`;
 }
@@ -505,15 +651,12 @@ function expenseRow(e, showGroup) {
     const settle = isSettlement(e);
     const icon = settle ? '<span class="activity-icon settle">🤝</span>' : `<span class="activity-icon ${effect !== null && effect < 0 ? 'out' : ''}">${effect !== null && effect < 0 ? '↗' : '↙'}</span>`;
     const amt = effect === null ? `<div class="amt zero"><small>not involved</small>${money(e.amount_cents)}</div>`
-        : effect >= 0 ? `<div class="amt"><small>${settle ? 'you received' : 'you lent'}</small>${money(effect)}</div>`
-            : `<div class="amt neg"><small>${settle ? 'you paid' : 'you borrowed'}</small>${money(effect)}</div>`;
+        : effect >= 0 ? `<div class="amt"><small>${settle ? 'you paid' : 'you lent'}</small>${signedMoney(effect)}</div>`
+            : `<div class="amt neg"><small>${settle ? 'you received' : 'you borrowed'}</small>${signedMoney(effect)}</div>`;
     const g = showGroup ? ` · ${esc(groupById(e.group_id)?.name || '')}` : '';
     return `<button class="row" data-act="open-expense" data-id="${e.id}">${icon}
     <div class="grow">${esc(settle ? `${nameOf(e.paid_by)} paid ${nameOf(e.shares[0].user_id)}` : e.description)}${e.receipt_path ? '<span class="pill">photo</span>' : ''}
     <small>${shortDate(e.expense_date)} · ${esc(nameOf(e.paid_by))} paid ${money(e.amount_cents)}${g}</small></div>${amt}</button>`;
-}
-function renderActivity() {
-    return `<div class="list">${expenses.length ? expenses.map(e => expenseRow(e, true)).join('') : '<div class="empty">No expenses yet.<br><button class="button primary" data-act="add-expense">Add the first expense</button></div>'}</div>`;
 }
 function renderGroup() {
     const g = groupById(groupId);
@@ -540,7 +683,7 @@ function renderGroup() {
       <div class="btn-group"><button class="button soft small" data-act="add-friend">+ Add a friend</button> <button class="button soft small" data-act="invite">Invite link</button> <button class="button primary small" data-act="add-expense">+ Add expense</button></div></div>
     ${inviteBox}
     <div class="detail-grid">
-      <div><div class="section-head"><h3>Expenses</h3></div><div class="list">${list.length ? list.map(e => expenseRow(e, false)).join('') : '<div class="empty">No expenses yet.</div>'}</div></div>
+      <div><div class="section-head"><h3>Expenses</h3>${list.length ? '<button data-act="export-group">Export CSV</button>' : ''}</div><div class="list">${list.length ? list.map(e => expenseRow(e, false)).join('') : '<div class="empty">No expenses yet.</div>'}</div></div>
       <div><div class="section-head"><h3>Balances</h3></div><div class="list">${balances}</div>
         <div class="section-head"><h3>Suggested payments</h3></div><div class="list">${settle}</div></div>
     </div>`;
@@ -558,6 +701,8 @@ async function openExpense(id) {
     ${e.receipt_path ? '<img id="billPhoto" class="bill-photo" alt="Bill photo" hidden><div id="billPhotoNote" class="no-photo">Loading photo…</div>' : '<div class="no-photo">📷 No bill photo</div>'}
     <div class="tree-row">${avatar(e.paid_by)}<div class="grow"><b>${esc(nameOf(e.paid_by))}</b> paid ${money(e.amount_cents)}</div></div>
     <div class="tree">${rows}</div>
+    <button class="button soft full" data-act="share-bill" data-id="${e.id}">Share this bill</button>
+    ${isSettlement(e) ? '' : `<button class="button soft full" data-act="edit-expense" data-id="${e.id}">Edit expense</button>`}
     <button class="button danger full" data-act="delete-expense" data-id="${e.id}">Delete expense</button>`;
     openModal('detailModal');
     if (e.receipt_path) {
@@ -1251,6 +1396,9 @@ function openExpenseForm() {
         returnToExpense = true;
         return openModal('groupModal');
     }
+    if (editingExpense)
+        clearExpenseForm(); // don't carry an edited expense into a new one
+    setFormMode(null);
     const select = $('xGroup');
     select.innerHTML = groupOptions();
     select.value = preferredGroup && groupById(preferredGroup) ? preferredGroup : page === 'group' && groupById(groupId) ? groupId : groups[0].id;
@@ -1770,7 +1918,7 @@ async function saveScan() {
         button.disabled = false;
     }
 }
-// Upload the bill photo and save an expense.
+// Upload the bill photo and save a new or edited expense.
 async function uploadReceipt(file, gid) {
     if (!file)
         return null;
@@ -1801,21 +1949,27 @@ async function saveExpense(event) {
     const button = $('xSave');
     button.disabled = true;
     let path = null;
+    const editing = editingExpense;
     try {
         path = await uploadReceipt($('xReceipt').files[0], gid);
-        const { error } = await client.rpc('create_expense', {
-            p_group_id: gid, p_description: $('xDesc').value.trim(), p_amount_cents: total, p_paid_by: $('xPaidBy').value,
-            p_expense_date: $('xDate').value, p_receipt_path: path, p_shares: shares
-        });
+        const fields = {
+            p_description: $('xDesc').value.trim(), p_amount_cents: total, p_paid_by: $('xPaidBy').value,
+            p_expense_date: $('xDate').value, p_receipt_path: path || editing?.receipt_path || null, p_shares: shares
+        };
+        const { error } = editing
+            ? await client.rpc('edit_expense', { p_expense_id: editing.id, ...fields })
+            : await client.rpc('create_expense', { p_group_id: gid, ...fields });
         if (error)
             throw error;
-        $('expenseForm').reset();
-        $('xPreview').hidden = true;
-        $('xPreview').removeAttribute('src');
+        // The new photo replaced the old one.
+        if (path && editing?.receipt_path)
+            await client.storage.from(RECEIPT_BUCKET).remove([editing.receipt_path]);
+        clearExpenseForm();
+        setFormMode(null);
         closeModals();
         await loadData();
         render();
-        showToast('Expense added.');
+        showToast(editing ? 'Expense updated.' : 'Expense added.');
     }
     catch (error) {
         if (path)
@@ -1825,6 +1979,225 @@ async function saveExpense(event) {
     finally {
         button.disabled = false;
     }
+}
+// Edit an existing expense in the Add expense form.
+/* ---------------- edit expense ---------------- */
+let editingExpense = null;
+// Turn the form into "Edit expense" (or back into "Add an expense").
+function setFormMode(e) {
+    editingExpense = e;
+    $('expenseTitle').textContent = e ? 'Edit expense' : 'Add an expense';
+    $('xSave').textContent = e ? 'Save changes' : 'Save expense';
+    $('xAiBox').hidden = Boolean(e);
+    $('xScanBox').hidden = Boolean(e);
+    $('xGroup').disabled = Boolean(e); // an expense stays in its group
+    $('xReceiptHint').textContent = e?.receipt_path ? 'Leave empty to keep the current photo. Up to 6 MB.' : 'Take a photo or choose one. Up to 6 MB.';
+}
+// Empty everything the form keeps between openings.
+function clearExpenseForm() {
+    $('expenseForm').reset();
+    $('xSplit').innerHTML = '';
+    $('xPreview').hidden = true;
+    $('xPreview').removeAttribute('src');
+}
+function openEditForm(id) {
+    const e = expenses.find(x => x.id === id);
+    const g = e && groupById(e.group_id);
+    if (!g)
+        return;
+    closeModals();
+    clearExpenseForm();
+    setFormMode(e);
+    $('xGroup').innerHTML = groupOptions();
+    $('xGroup').value = lastGroupChoice = g.id;
+    lastPayerChoice = e.paid_by;
+    bill = { items: [], tax: '', tip: '' };
+    // "Equally" only if it reproduces the saved shares to the cent; otherwise show the exact amounts.
+    const saved = new Map(e.shares.map(s => [s.user_id, s.amount_cents]));
+    const ids = g.members.map(m => m.id).filter(uid => saved.has(uid));
+    const equal = ids.length === saved.size && equalShares(e.amount_cents, ids).every(s => saved.get(s.user_id) === s.amount_cents);
+    setMode(equal ? 'equal' : 'exact');
+    fillPeople();
+    $('xDesc').value = e.description;
+    $('xAmount').value = (e.amount_cents / 100).toFixed(2);
+    $('xDate').value = e.expense_date;
+    $('xSplit').querySelectorAll('[data-uid]').forEach(el => {
+        if (equal)
+            el.checked = saved.has(el.dataset.uid);
+        else
+            el.value = saved.has(el.dataset.uid) ? (saved.get(el.dataset.uid) / 100).toFixed(2) : '';
+    });
+    updateShares();
+    openModal('expenseModal');
+}
+// Search and filter expenses, and export them as a CSV file.
+/* ---------------- search + export ---------------- */
+let filters = { text: '', group: '', from: '', to: '' };
+function filteredExpenses() {
+    const words = filters.text.toLowerCase().split(/\s+/).filter(Boolean);
+    return expenses.filter(e => {
+        if (filters.group && e.group_id !== filters.group)
+            return false;
+        if (filters.from && e.expense_date < filters.from)
+            return false;
+        if (filters.to && e.expense_date > filters.to)
+            return false;
+        const haystack = [e.description, groupById(e.group_id)?.name || '', (e.amount_cents / 100).toFixed(2),
+            nameOf(e.paid_by, true), ...e.shares.map(s => nameOf(s.user_id, true))].join(' ').toLowerCase();
+        return words.every(w => haystack.includes(w));
+    });
+}
+function activityResults() {
+    const list = filteredExpenses();
+    const total = list.filter(e => !isSettlement(e)).reduce((t, e) => t + e.amount_cents, 0);
+    return `<div class="filter-summary"><span>${list.length} of ${expenses.length} · ${money(total)} spent</span>
+      <button class="button soft small" data-act="export-csv" ${list.length ? '' : 'disabled'}>Export CSV</button></div>
+    <div class="list">${list.length ? list.map(e => expenseRow(e, true)).join('') : '<div class="empty">No expenses match.</div>'}</div>`;
+}
+function renderActivity() {
+    if (!expenses.length)
+        return '<div class="list"><div class="empty">No expenses yet.<br><button class="button primary" data-act="add-expense">Add the first expense</button></div></div>';
+    if (filters.group && !groupById(filters.group))
+        filters.group = '';
+    return `<div class="filters">
+      <input id="fText" type="search" aria-label="Search expenses" placeholder="Search expenses" value="${esc(filters.text)}">
+      <select id="fGroup" aria-label="Group"><option value="">All groups</option>${groups.map(g => `<option value="${g.id}" ${filters.group === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select>
+      <label>From<input id="fFrom" type="date" value="${esc(filters.from)}"></label>
+      <label>To<input id="fTo" type="date" value="${esc(filters.to)}"></label>
+      <button class="button ghost small" type="button" data-act="clear-filters">Clear</button>
+    </div>
+    <div id="activityResults">${activityResults()}</div>`;
+}
+// Typing only redraws the results, so the search box keeps its focus.
+function filtersChanged(event) {
+    const key = { fText: 'text', fGroup: 'group', fFrom: 'from', fTo: 'to' }[event.target.id];
+    if (!key)
+        return;
+    filters[key] = event.target.value;
+    $('activityResults').innerHTML = activityResults();
+}
+function clearFilters() {
+    filters = { text: '', group: '', from: '', to: '' };
+    render();
+}
+// Text cells starting with = + - @ would run as formulas in a spreadsheet, so they get a leading apostrophe.
+function csvCell(value) {
+    let text = String(value);
+    if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text))
+        text = `'${text}`;
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+function expensesCsv(list) {
+    const dollars = cents => Number((cents / 100).toFixed(2));
+    const rows = [['Date', 'Group', 'Description', 'Type', 'Amount (USD)', 'Paid by', 'Your share (USD)', 'Your balance change (USD)', 'Split']];
+    for (const e of list) {
+        rows.push([e.expense_date, groupById(e.group_id)?.name || '', e.description, isSettlement(e) ? 'Settlement' : 'Expense',
+            dollars(e.amount_cents), nameOf(e.paid_by, true), dollars(e.shares.find(s => s.user_id === me.id)?.amount_cents || 0), dollars(myEffect(e) || 0),
+            e.shares.map(s => `${nameOf(s.user_id, true)}: ${(s.amount_cents / 100).toFixed(2)}`).join('; ')]);
+    }
+    return rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+}
+function downloadCsv(list, label = 'expenses') {
+    if (!list.length)
+        return showToast('There are no expenses to export.');
+    // The byte-order mark makes Excel read names with accents correctly.
+    saveFile(new Blob(['\ufeff' + expensesCsv(list)], { type: 'text/csv;charset=utf-8' }), label, 'csv');
+}
+function saveFile(file, label, extension) {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `spliteasy-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'expenses'}-${today()}.${extension}`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+// What to send a friend: their statement (everything between the two of us) or one bill.
+/* ---------------- statements + sharing ---------------- */
+const longDate = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+// Only what is between me and this friend, oldest first, with the running balance (+ they owe me).
+function statementLines(fid) {
+    let balance = 0;
+    const between = expenses.filter(e => friendEffect(e, fid) !== 0)
+        .sort((a, b) => a.expense_date.localeCompare(b.expense_date) || a.created_at.localeCompare(b.created_at));
+    return between.map(e => {
+        const change = friendEffect(e, fid);
+        balance += change;
+        return { e, change, balance };
+    });
+}
+// Names are spelled out (never "You") because someone else reads this.
+function balanceSentence(fid, balance) {
+    const mine = nameOf(me.id, true), theirs = nameOf(fid, true);
+    return balance > 0 ? `${theirs} owes ${mine} ${money(balance)}` : balance < 0 ? `${mine} owes ${theirs} ${money(balance)}` : 'All settled up';
+}
+function statementText(fid) {
+    const lines = statementLines(fid);
+    const rows = lines.map(({ e, change }) => {
+        const group = groupById(e.group_id)?.name || '';
+        if (isSettlement(e))
+            return `${longDate(e.expense_date)} - Payment: ${nameOf(e.paid_by, true)} paid ${nameOf(e.shares[0].user_id, true)} ${money(e.amount_cents)}`;
+        const debtor = change > 0 ? fid : me.id;
+        return `${longDate(e.expense_date)} - ${e.description} (${group}): total ${money(e.amount_cents)}, paid by ${nameOf(e.paid_by, true)}, ${nameOf(debtor, true)}'s share ${money(change)}`;
+    });
+    return [`SplitEasy statement: ${nameOf(me.id, true)} and ${nameOf(fid, true)}`, `As of ${longDate(today())}`, '', ...rows, '',
+        `Balance: ${balanceSentence(fid, lines.length ? lines[lines.length - 1].balance : 0)}`].join('\n');
+}
+// The Excel version: + (green) adds to what the friend owes me, − (red) is what they paid.
+function statementSheet(fid) {
+    const mine = nameOf(me.id, true), theirs = nameOf(fid, true);
+    const lines = statementLines(fid);
+    const total = lines.length ? lines[lines.length - 1].balance : 0;
+    const cell = (v, s) => ({ v, s });
+    const colored = (cents) => cell(cents / 100, cents > 0 ? XS.plus : cents < 0 ? XS.minus : XS.zero);
+    const head = ['Date', 'Group', 'Description', 'Paid by', 'Bill total', 'Amount', 'Balance'];
+    const rows = [
+        [cell(`SplitEasy statement: ${mine} and ${theirs}`, XS.title)],
+        [cell(`As of ${longDate(today())}`, XS.note)],
+        [cell(`+ green: added to what ${theirs} owes ${mine}.   − red: paid by ${theirs}.`, XS.note)],
+        [],
+        head.map(h => cell(h, XS.head)),
+        ...lines.map(({ e, change, balance }) => [
+            cell(excelDate(e.expense_date), XS.date), cell(groupById(e.group_id)?.name || '', XS.text),
+            cell(isSettlement(e) ? `Payment to ${nameOf(e.shares[0].user_id, true)}` : e.description, XS.text),
+            cell(nameOf(e.paid_by, true), XS.text), cell(e.amount_cents / 100, XS.money), colored(change), colored(balance)
+        ]),
+        [],
+        [cell(`Balance: ${balanceSentence(fid, total)}`, XS.bold), null, null, null, null, null, colored(total)]
+    ];
+    return xlsxBlob('Statement', rows, [14, 16, 30, 26, 13, 13, 13], 5);
+}
+function billText(e) {
+    const shares = e.shares.map(s => `- ${nameOf(s.user_id, true)}: ${money(s.amount_cents)}`);
+    return [`${e.description} (${groupById(e.group_id)?.name || ''})`, longDate(e.expense_date),
+        `Total ${money(e.amount_cents)}, paid by ${nameOf(e.paid_by, true)}`, '', isSettlement(e) ? 'Paid to:' : 'Shares:', ...shares].join('\n');
+}
+// Open the phone's share sheet (Messages, WhatsApp, email…); copy the text where there is none.
+async function shareText(title, text) {
+    if (navigator.share) {
+        try {
+            return await navigator.share({ title, text });
+        }
+        catch (error) {
+            if (error.name === 'AbortError')
+                return; /* otherwise copy instead */
+        }
+    }
+    try {
+        await navigator.clipboard.writeText(text);
+        showToast('Copied. Paste it into a message or email.');
+    }
+    catch {
+        showToast('Could not share from this browser. Use “Download Excel” instead.');
+    }
+}
+const shareStatement = () => shareText(`SplitEasy statement for ${nameOf(friendId, true)}`, statementText(friendId));
+const downloadStatement = () => saveFile(statementSheet(friendId), `statement-${nameOf(friendId, true)}`, 'xlsx');
+function shareBill(id) {
+    const e = expenses.find(x => x.id === id);
+    if (e)
+        shareText(e.description, billText(e));
 }
 // Old local-only data (v1) backup helpers.
 /* ---------------- legacy local data ---------------- */
@@ -1849,8 +2222,11 @@ function downloadLegacyBackup() {
 // Wire every button and start the app.
 /* ---------------- wiring ---------------- */
 function init() {
-    $('authModeButton').addEventListener('click', () => { authMode = authMode === 'signin' ? 'signup' : 'signin'; updateAuthMode(); });
+    $('authModeButton').addEventListener('click', () => { authMode = authMode === 'signin' ? 'signup' : 'signin'; linkError = ''; updateAuthMode(); });
     $('authForm').addEventListener('submit', handleAuthSubmit);
+    $('forgotButton').addEventListener('click', () => { authMode = 'forgot'; linkError = ''; updateAuthMode(); });
+    $('passwordForm').addEventListener('submit', saveNewPassword);
+    $('page').addEventListener('input', filtersChanged);
     $('signOutButton').addEventListener('click', signOut);
     $('navAccount').addEventListener('click', () => { if (confirm(`Sign out of ${me?.email || 'SplitEasy'}?`))
         signOut(); });
@@ -1961,6 +2337,20 @@ function init() {
             openExpense(id);
         else if (act === 'delete-expense')
             deleteExpense(id);
+        else if (act === 'edit-expense')
+            openEditForm(id);
+        else if (act === 'export-csv')
+            downloadCsv(filteredExpenses());
+        else if (act === 'export-group')
+            downloadCsv(expenses.filter(x => x.group_id === groupId), groupById(groupId)?.name);
+        else if (act === 'clear-filters')
+            clearFilters();
+        else if (act === 'share-statement')
+            shareStatement();
+        else if (act === 'download-statement')
+            downloadStatement();
+        else if (act === 'share-bill')
+            shareBill(id);
         else if (act === 'invite')
             makeInvite();
         else if (act === 'copy-invite')
@@ -1982,7 +2372,9 @@ function init() {
         $('authSubmit').disabled = true;
         return;
     }
-    client.auth.onAuthStateChange((_event, session) => {
+    client.auth.onAuthStateChange((event, session) => {
+        if (event === 'PASSWORD_RECOVERY')
+            openPasswordModal();
         if (session?.user)
             queueMicrotask(() => openWorkspace(session.user));
         else {
@@ -1999,6 +2391,8 @@ function init() {
             openWorkspace(data.session.user);
         else
             showAuth();
+        if (data.session?.user && openedFromResetLink && $('passwordModal').hidden)
+            openPasswordModal();
     });
 }
 updateAuthMode();

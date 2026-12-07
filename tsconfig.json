@@ -15,9 +15,11 @@
     "src/core/state.ts",
     "src/core/ai-text.ts",
     "src/core/format.ts",
+    "src/core/xlsx.ts",
     "src/core/ui.ts",
     "src/core/balances.ts",
     "src/features/auth.ts",
+    "src/features/password.ts",
     "src/features/data.ts",
     "src/features/pages.ts",
     "src/features/groups.ts",
@@ -28,6 +30,9 @@
     "src/features/expense-form.ts",
     "src/features/scan.ts",
     "src/features/expense-save.ts",
+    "src/features/edit-expense.ts",
+    "src/features/search.ts",
+    "src/features/statement.ts",
     "src/app/legacy.ts",
     "src/app/init.ts"
   ]

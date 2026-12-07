@@ -44,6 +44,8 @@ function applyAi(d) {
 /* ---------------- add expense ---------------- */
 function openExpenseForm() {
   if (!groups.length) { showToast('Create a group first.'); returnToExpense = true; return openModal('groupModal'); }
+  if (editingExpense) clearExpenseForm();   // don't carry an edited expense into a new one
+  setFormMode(null);
   const select = $('xGroup');
   select.innerHTML = groupOptions();
   select.value = preferredGroup && groupById(preferredGroup) ? preferredGroup : page === 'group' && groupById(groupId) ? groupId : groups[0].id;

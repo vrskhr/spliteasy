@@ -419,3 +419,17 @@ input[readonly] { background: #f1f5ef; color: var(--muted); }
 }
 .matrix .c-item { width: 38%; min-width: 190px; }
 .matrix .c-price { width: 104px; min-width: 96px; }
+
+/* forgot password */
+.forgot-link { display: block; margin: -4px 0 6px auto; font-size: 12px; }
+
+/* search + export */
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.filters input[type=search] { flex: 1 1 240px; width: auto; }
+.filters select { flex: 1 1 150px; width: auto; }
+.filters label { display: flex; flex: 1 1 170px; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.filters label input { flex: 1; }
+.filter-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; color: var(--muted); font-size: 12px; }
+.statement-actions { margin-bottom: 14px; }
+/* money moving the other way: a clear red */
+.amt.neg, .amt.neg small { color: #c62828; }

@@ -7,7 +7,7 @@ function showAuth() {
   $('chatFab').hidden = true; $('chatPanel').hidden = true; chat.open = false; chat.groupId = null; chat.unread = 0;
   closeModals();
   $('authForm').reset();
-  setAuthError('');
+  setAuthError(linkError);
 }
 function showApp(user) {
   $('authView').hidden = true;
@@ -21,14 +21,16 @@ function showApp(user) {
   $('todayLabel').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 function updateAuthMode() {
-  const up = authMode === 'signup';
-  $('authTitle').textContent = up ? 'Create your account' : 'Welcome back';
+  const up = authMode === 'signup', forgot = authMode === 'forgot';
+  $('authTitle').textContent = up ? 'Create your account' : forgot ? 'Reset your password' : 'Welcome back';
+  $('passwordField').hidden = forgot;
+  $('forgotButton').hidden = up || forgot;
   $('displayNameField').hidden = !up;
   $('firstName').required = up;
   $('password').autocomplete = up ? 'new-password' : 'current-password';
-  $('authSubmit').textContent = up ? 'Create account' : 'Sign in';
-  $('authSwitchText').textContent = up ? 'Already have an account?' : 'New to SplitEasy?';
-  $('authModeButton').textContent = up ? 'Sign in' : 'Create an account';
+  $('authSubmit').textContent = up ? 'Create account' : forgot ? 'Send reset link' : 'Sign in';
+  $('authSwitchText').textContent = up ? 'Already have an account?' : forgot ? 'Remembered it?' : 'New to SplitEasy?';
+  $('authModeButton').textContent = up || forgot ? 'Sign in' : 'Create an account';
   setAuthError('');
 }
 async function handleAuthSubmit(event) {
@@ -36,6 +38,8 @@ async function handleAuthSubmit(event) {
   if (!client) return setAuthError('Supabase is not configured. Follow the setup steps in README.md.');
   const email = $('email').value.trim();
   const password = $('password').value;
+  linkError = '';
+  if (authMode === 'forgot') return sendResetLink(email);
   $('authSubmit').disabled = true;
   setAuthError('');
   try {

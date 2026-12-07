@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=36">
+  <link rel="stylesheet" href="css/style.css?v=37">
 </head>
 <body>
   <!-- ============ Sign in / sign up ============ -->
@@ -36,7 +36,8 @@
             <label class="field">Last name<input id="lastName" autocomplete="family-name" maxlength="30" placeholder="Kumar"></label>
           </div>
           <label class="field">Email<input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-          <label class="field">Password<input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></label>
+          <label class="field" id="passwordField">Password<input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></label>
+          <button id="forgotButton" class="text-button forgot-link" type="button">Forgot password?</button>
           <p id="authError" class="form-error" role="alert" hidden></p>
           <button id="authSubmit" class="button primary full" type="submit">Sign in</button>
         </form>
@@ -93,13 +94,13 @@
   <div class="modal-backdrop" id="expenseModal" role="dialog" aria-modal="true" aria-labelledby="expenseTitle" hidden>
     <form class="modal" id="expenseForm">
       <div class="modal-head"><div><h2 id="expenseTitle">Add an expense</h2><p id="xGroupLabel">Keep the group in the loop.</p></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
-      <div class="ai-box">
+      <div class="ai-box" id="xAiBox">
         <label class="field" style="margin:0">✨ Describe it (AI fills the form)
           <div class="ai-row"><input id="aiText" maxlength="300" placeholder="e.g. Dinner 1200 paid by me, split with Anurag" autocomplete="off"><button id="aiFill" class="button soft small" type="button">Fill</button></div>
         </label>
         <p id="aiNote" class="hint" hidden></p>
       </div>
-      <div class="scan-box">
+      <div class="scan-box" id="xScanBox">
         <button id="scanBtn" class="button soft small" type="button">📷 Scan a bill</button>
         <span class="hint">Opens the bill scanner: the AI lists the items, then you tick who shared each one.</span>
       </div>
@@ -116,7 +117,7 @@
       <p id="xSummary" class="split-summary" aria-live="polite"></p>
       <label class="field">Bill photo (optional)
         <input id="xReceipt" type="file" accept="image/*">
-        <span class="hint">Take a photo or choose one. Up to 6 MB.</span>
+        <span class="hint" id="xReceiptHint">Take a photo or choose one. Up to 6 MB.</span>
       </label>
       <img id="xPreview" class="receipt-preview" alt="Selected bill preview" hidden>
       <button id="xSave" class="button primary full" type="submit">Save expense</button>
@@ -172,6 +173,17 @@
     <div class="modal" id="detailBody"></div>
   </div>
 
+  <!-- ============ New password (after a reset link) ============ -->
+  <div class="modal-backdrop" id="passwordModal" role="dialog" aria-modal="true" aria-labelledby="passwordTitle" hidden>
+    <form class="modal small" id="passwordForm" novalidate>
+      <div class="modal-head"><div><h2 id="passwordTitle">Choose a new password</h2><p>At least 8 characters.</p></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+      <label class="field">New password<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label class="field">Repeat it<input id="repeatPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+      <p id="passwordError" class="form-error" role="alert" hidden></p>
+      <button id="passwordSave" class="button primary full" type="submit">Save password</button>
+    </form>
+  </div>
+
   <!-- ============ Group chat ============ -->
   <button id="chatFab" class="chat-fab" type="button" aria-label="Open group chat" hidden>💬<span id="chatBadge" class="chat-badge" hidden>0</span></button>
   <section id="chatPanel" class="chat-panel" aria-label="Group chat" hidden>
@@ -197,6 +209,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js?v=33"></script>
-  <script src="js/app.js?v=36"></script>
+  <script src="js/app.js?v=37"></script>
 </body>
 </html>

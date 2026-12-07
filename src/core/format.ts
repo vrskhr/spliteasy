@@ -2,6 +2,8 @@
 /* ---------------- small helpers ---------------- */
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = cents => currency.format(Math.abs(cents) / 100);
+// "+$50.00" / "−$25.00": the sign shows which way a balance moved.
+const signedMoney = cents => `${cents > 0 ? '+' : cents < 0 ? '−' : ''}${money(cents)}`;
 const today = () => new Date().toISOString().slice(0, 10);
 const shortDate = d => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 const initials = name => String(name).trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';

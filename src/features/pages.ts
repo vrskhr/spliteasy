@@ -13,7 +13,10 @@ function render() {
   const title = { overview: 'Your money, in good company.', friends: 'Friends', groups: 'Your groups', activity: 'All expenses' }[page] || (page === 'friend' ? nameOf(friendId) : groupById(groupId)?.name) || 'Group';
   $('pageTitle').textContent = title;
   const view = { overview: renderOverview, friends: renderFriends, groups: renderGroups, activity: renderActivity, group: renderGroup, friend: renderFriend }[page];
+  // A live update can redraw the page while someone is typing in the search box: keep their place.
+  const typing = document.activeElement?.id === 'fText';
   $('page').innerHTML = view();
+  if (typing) $('fText')?.focus();
 }
 
 function signed(value) {
@@ -113,10 +116,11 @@ function renderFriend() {
     const g = groupById(e.group_id)?.name || '';
     return `<button class="row" data-act="open-expense" data-id="${e.id}"><span class="activity-icon ${settle ? 'settle' : v < 0 ? 'out' : ''}">${settle ? '🤝' : v < 0 ? '↗' : '↙'}</span>
       <div class="grow">${esc(settle ? `${nameOf(e.paid_by)} paid ${nameOf(e.shares[0].user_id)}` : e.description)}<small>${shortDate(e.expense_date)} · ${esc(nameOf(e.paid_by))} paid ${money(e.amount_cents)} · ${esc(g)}</small></div>
-      <div class="amt ${v < 0 ? 'neg' : ''}"><small>${label}</small>${money(v)}</div></button>`;
+      <div class="amt ${v < 0 ? 'neg' : ''}"><small>${label}</small>${signedMoney(v)}</div></button>`;
   }).join('');
   return `<button class="back" data-nav="friends">← Friends</button>
     <div class="total-bar">${avatar(fid, 'lg')}<div><div class="total-label">${esc(nameOf(fid))}${people[fid]?.placeholder ? ' · not on app yet' : ''}</div><div class="total-value">${headline}</div></div></div>
+    ${list.length ? '<div class="btn-group statement-actions"><button class="button soft small" data-act="share-statement">Send statement</button><button class="button soft small" data-act="download-statement">Download Excel</button></div>' : ''}
     <div class="section-head"><h3>Transactions with ${esc(nameOf(fid))}</h3><button class="button primary small" data-act="add-expense">+ Add expense</button></div>
     <div class="list">${rows || '<div class="empty">No shared expenses yet.</div>'}</div>`;
 }
@@ -139,17 +143,13 @@ function expenseRow(e, showGroup) {
   const settle = isSettlement(e);
   const icon = settle ? '<span class="activity-icon settle">🤝</span>' : `<span class="activity-icon ${effect !== null && effect < 0 ? 'out' : ''}">${effect !== null && effect < 0 ? '↗' : '↙'}</span>`;
   const amt = effect === null ? `<div class="amt zero"><small>not involved</small>${money(e.amount_cents)}</div>`
-    : effect >= 0 ? `<div class="amt"><small>${settle ? 'you received' : 'you lent'}</small>${money(effect)}</div>`
-    : `<div class="amt neg"><small>${settle ? 'you paid' : 'you borrowed'}</small>${money(effect)}</div>`;
+    : effect >= 0 ? `<div class="amt"><small>${settle ? 'you paid' : 'you lent'}</small>${signedMoney(effect)}</div>`
+    : `<div class="amt neg"><small>${settle ? 'you received' : 'you borrowed'}</small>${signedMoney(effect)}</div>`;
   const g = showGroup ? ` · ${esc(groupById(e.group_id)?.name || '')}` : '';
   return `<button class="row" data-act="open-expense" data-id="${e.id}">${icon}
     <div class="grow">${esc(settle ? `${nameOf(e.paid_by)} paid ${nameOf(e.shares[0].user_id)}` : e.description)}${e.receipt_path ? '<span class="pill">photo</span>' : ''}
     <small>${shortDate(e.expense_date)} · ${esc(nameOf(e.paid_by))} paid ${money(e.amount_cents)}${g}</small></div>${amt}</button>`;
 }
-function renderActivity() {
-  return `<div class="list">${expenses.length ? expenses.map(e => expenseRow(e, true)).join('') : '<div class="empty">No expenses yet.<br><button class="button primary" data-act="add-expense">Add the first expense</button></div>'}</div>`;
-}
-
 function renderGroup() {
   const g = groupById(groupId);
   if (!g) return '<div class="empty">Group not found.</div>';
@@ -174,7 +174,7 @@ function renderGroup() {
       <div class="btn-group"><button class="button soft small" data-act="add-friend">+ Add a friend</button> <button class="button soft small" data-act="invite">Invite link</button> <button class="button primary small" data-act="add-expense">+ Add expense</button></div></div>
     ${inviteBox}
     <div class="detail-grid">
-      <div><div class="section-head"><h3>Expenses</h3></div><div class="list">${list.length ? list.map(e => expenseRow(e, false)).join('') : '<div class="empty">No expenses yet.</div>'}</div></div>
+      <div><div class="section-head"><h3>Expenses</h3>${list.length ? '<button data-act="export-group">Export CSV</button>' : ''}</div><div class="list">${list.length ? list.map(e => expenseRow(e, false)).join('') : '<div class="empty">No expenses yet.</div>'}</div></div>
       <div><div class="section-head"><h3>Balances</h3></div><div class="list">${balances}</div>
         <div class="section-head"><h3>Suggested payments</h3></div><div class="list">${settle}</div></div>
     </div>`;
@@ -192,6 +192,8 @@ async function openExpense(id) {
     ${e.receipt_path ? '<img id="billPhoto" class="bill-photo" alt="Bill photo" hidden><div id="billPhotoNote" class="no-photo">Loading photo…</div>' : '<div class="no-photo">📷 No bill photo</div>'}
     <div class="tree-row">${avatar(e.paid_by)}<div class="grow"><b>${esc(nameOf(e.paid_by))}</b> paid ${money(e.amount_cents)}</div></div>
     <div class="tree">${rows}</div>
+    <button class="button soft full" data-act="share-bill" data-id="${e.id}">Share this bill</button>
+    ${isSettlement(e) ? '' : `<button class="button soft full" data-act="edit-expense" data-id="${e.id}">Edit expense</button>`}
     <button class="button danger full" data-act="delete-expense" data-id="${e.id}">Delete expense</button>`;
   openModal('detailModal');
   if (e.receipt_path) {
