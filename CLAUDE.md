@@ -68,7 +68,7 @@ Per member: `+= amount` if they paid, `-= share` per share. `groupNet()` is per 
 - Schema changes: add a numbered file under `supabase/migrations/` (keep it re-runnable), apply with the Supabase MCP `apply_migration`, then run `npm run build` so `web/sql/` gets the copy. Deploy functions with `deploy_edge_function`.
 - Render user text with `textContent` or `esc()`; the AI Markdown renderer escapes first.
 - No runtime dependencies. Edit `src/**/*.ts`, then run `npm run typecheck` and `npm run build`, and commit the regenerated `web/js/app.js`. Style: 2-space indent, single quotes, small named functions, `$('id')` helper (returns `any`). Types for data live in `src/types.ts`; `strict` is off.
-- **Bump cache-busters** when shell files change: `?v=N` on `css/style.css`, `supabase-config.js` and `js/app.js` in `web/index.html`, and `CACHE_NAME` in `web/sw.js` (currently v38).
+- **Bump cache-busters** when shell files change: `?v=N` on `css/style.css`, `supabase-config.js` and `js/app.js` in `web/index.html`, and `CACHE_NAME` in `web/sw.js` (currently v39).
 - AI can only add (propose) and rename/re-date; it never deletes or changes amounts. Every AI write needs an explicit Confirm click.
 
 ## Branches and deployment

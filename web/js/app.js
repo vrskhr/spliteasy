@@ -536,9 +536,9 @@ function render() {
 }
 function signed(value) {
     if (value > 0)
-        return { cls: 'pos', label: 'owes you', text: money(value) };
+        return { cls: 'pos', label: 'owes you', text: signedMoney(value) };
     if (value < 0)
-        return { cls: 'neg', label: 'you owe', text: money(value) };
+        return { cls: 'neg', label: 'you owe', text: signedMoney(value) };
     return { cls: 'zero', label: '', text: 'settled up' };
 }
 // Overview: the prototype dashboard (hero balance, owed/owe cards, groups, people to settle, recent activity).
@@ -555,7 +555,7 @@ function renderOverview() {
     const total = owed - owe;
     const noteText = total > 0 ? '↑ You are owed more than you owe' : total < 0 ? '↓ You owe more than you are owed' : 'You are all settled up';
     const open = entries.filter(([, v]) => v !== 0).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 5);
-    const people5 = open.map(([id, v]) => `<div class="person">${avatar(id, 'sm')}<span class="grow">${v > 0 ? `${esc(nameOf(id))} owes you` : `You owe ${esc(nameOf(id))}`}</span><strong class="${v < 0 ? 'neg' : 'pos'}">${money(v)}</strong></div>`).join('')
+    const people5 = open.map(([id, v]) => `<div class="person">${avatar(id, 'sm')}<span class="grow">${v > 0 ? `${esc(nameOf(id))} owes you` : `You owe ${esc(nameOf(id))}`}</span><strong class="${v < 0 ? 'neg' : 'pos'}">${signedMoney(v)}</strong></div>`).join('')
         || '<div class="muted" style="padding:6px 0">Nobody to settle with. 🎉</div>';
     const recent = expenses.slice(0, 30).map(e => {
         const eff = myEffect(e);

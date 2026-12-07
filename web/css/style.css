@@ -433,3 +433,4 @@ input[readonly] { background: #f1f5ef; color: var(--muted); }
 .statement-actions { margin-bottom: 14px; }
 /* money moving the other way: a clear red */
 .amt.neg, .amt.neg small { color: #c62828; }
+.neg { color: #c62828; }
