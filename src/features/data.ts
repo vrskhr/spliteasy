@@ -56,6 +56,12 @@ async function loadData() {
     amount_cents: Number(e.amount_cents),
     shares: (e.shares || []).map(s => ({ user_id: s.user_id, amount_cents: Number(s.amount_cents) }))
   }));
+  // People who left a group still appear in its old expenses: fetch their names too.
+  const gone = [...new Set(expenses.flatMap(e => [e.paid_by, ...e.shares.map(s => s.user_id)]))].filter(id => !people[id]);
+  if (gone.length) {
+    const { data } = await client.from('profiles').select('id, display_name, email').in('id', gone);
+    for (const p of data || []) people[p.id] = { name: p.display_name || p.email || 'Member', email: p.email || '', placeholder: false };
+  }
   if (page === 'group' && !groupById(groupId)) { page = 'groups'; groupId = null; }
 }
 function subscribe() {

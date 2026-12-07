@@ -5,6 +5,9 @@ function init() {
   $('authForm').addEventListener('submit', handleAuthSubmit);
   $('forgotButton').addEventListener('click', () => { authMode = 'forgot'; linkError = ''; updateAuthMode(); });
   $('passwordForm').addEventListener('submit', saveNewPassword);
+  $('groupSettingsForm').addEventListener('submit', renameGroup);
+  $('gsLeave').addEventListener('click', leaveGroup);
+  $('gsDelete').addEventListener('click', deleteGroup);
   $('page').addEventListener('input', filtersChanged);
   $('signOutButton').addEventListener('click', signOut);
   $('navAccount').addEventListener('click', () => { if (confirm(`Sign out of ${me?.email || 'SplitEasy'}?`)) signOut(); });
@@ -85,6 +88,7 @@ function init() {
     else if (act === 'share-statement') shareStatement();
     else if (act === 'download-statement') downloadStatement();
     else if (act === 'share-bill') shareBill(id);
+    else if (act === 'group-settings') openGroupSettings();
     else if (act === 'invite') makeInvite();
     else if (act === 'copy-invite') copyInvite();
     else if (act === 'share-invite') shareInvite();

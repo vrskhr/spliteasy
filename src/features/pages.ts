@@ -171,7 +171,7 @@ function renderGroup() {
     ? `<p class="invite-result">${esc(invite.url)}</p><div class="detail-head" style="margin-top:-4px"><button class="button primary small" data-act="copy-invite">Copy link</button>${navigator.share ? '<button class="button soft small" data-act="share-invite">Share…</button>' : ''}</div>` : '';
   return `<button class="back" data-nav="groups">← All groups</button>
     <div class="detail-head"><div class="grp"><span class="group-art c${idx % 3}">${['⌂', '✳', '☕'][idx % 3]}</span><div><h2>${esc(g.name)}</h2><span class="muted">${g.members.length} ${g.members.length === 1 ? 'person' : 'people'}</span></div></div>
-      <div class="btn-group"><button class="button soft small" data-act="add-friend">+ Add a friend</button> <button class="button soft small" data-act="invite">Invite link</button> <button class="button primary small" data-act="add-expense">+ Add expense</button></div></div>
+      <div class="btn-group"><button class="button soft small" data-act="add-friend">+ Add a friend</button> <button class="button soft small" data-act="invite">Invite link</button> <button class="button soft small" data-act="group-settings">Settings</button> <button class="button primary small" data-act="add-expense">+ Add expense</button></div></div>
     ${inviteBox}
     <div class="detail-grid">
       <div><div class="section-head"><h3>Expenses</h3>${list.length ? '<button data-act="export-group">Export CSV</button>' : ''}</div><div class="list">${list.length ? list.map(e => expenseRow(e, false)).join('') : '<div class="empty">No expenses yet.</div>'}</div></div>
@@ -188,7 +188,7 @@ async function openExpense(id) {
   const rows = e.shares.map(s => `<div class="tree-row">${avatar(s.user_id, 'sm')}<div class="grow">${s.user_id === e.paid_by ? `${esc(nameOf(s.user_id))} ${s.user_id === me.id ? 'keep' : 'keeps'} their share` : `${esc(nameOf(s.user_id))} ${s.user_id === me.id ? 'owe' : 'owes'}`}</div><b>${money(s.amount_cents)}</b></div>`).join('');
   $('detailBody').innerHTML = `<div class="modal-head"><div></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
     <div class="bill-top"><div><h2>${esc(e.description)}</h2><span class="pill" style="margin:0">${esc(g?.name || '')}</span></div><div class="bill-amount">${money(e.amount_cents)}</div></div>
-    <div class="bill-meta">${new Date(`${e.expense_date}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+    <div class="bill-meta">${new Date(`${e.expense_date}T00:00:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
     ${e.receipt_path ? '<img id="billPhoto" class="bill-photo" alt="Bill photo" hidden><div id="billPhotoNote" class="no-photo">Loading photo…</div>' : '<div class="no-photo">📷 No bill photo</div>'}
     <div class="tree-row">${avatar(e.paid_by)}<div class="grow"><b>${esc(nameOf(e.paid_by))}</b> paid ${money(e.amount_cents)}</div></div>
     <div class="tree">${rows}</div>
@@ -206,7 +206,9 @@ async function openExpense(id) {
 }
 async function deleteExpense(id) {
   const e = expenses.find(x => x.id === id);
-  if (!e || !confirm('Delete this expense for everyone in the group?')) return;
+  if (!e) return;
+  if (!peopleStillThere(e)) return showToast('Someone on this expense has left the group, so it is locked.');
+  if (!confirm('Delete this expense for everyone in the group?')) return;
   const { data, error } = await client.from('expenses').delete().eq('id', id).select('id');
   if (error) return showToast(error.message);
   if (!data?.length) return showToast('Only the person who added it, or a group admin, can delete this.');

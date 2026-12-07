@@ -22,6 +22,7 @@ function openEditForm(id: string) {
   const e = expenses.find(x => x.id === id);
   const g = e && groupById(e.group_id);
   if (!g) return;
+  if (!peopleStillThere(e)) return showToast('Someone on this expense has left the group, so it is locked.');
   closeModals();
   clearExpenseForm();
   setFormMode(e);

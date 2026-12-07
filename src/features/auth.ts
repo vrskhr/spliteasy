@@ -18,7 +18,7 @@ function showApp(user) {
   $('meName').textContent = name;
   $('meEmail').textContent = user.email || '';
   $('meAvatar').textContent = initials(name);
-  $('todayLabel').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('todayLabel').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 function updateAuthMode() {
   const up = authMode === 'signup', forgot = authMode === 'forgot';

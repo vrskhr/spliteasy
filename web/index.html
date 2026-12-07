@@ -10,11 +10,11 @@
   <title>SplitEasy | Shared expenses</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=37">
+  <link rel="stylesheet" href="css/style.css?v=38">
 </head>
 <body>
   <!-- ============ Sign in / sign up ============ -->
@@ -158,7 +158,7 @@
   <!-- ============ One-time database update ============ -->
   <div class="modal-backdrop" id="setupModal" role="dialog" aria-modal="true" aria-labelledby="setupTitle" hidden>
     <div class="modal">
-      <div class="modal-head"><div><h2 id="setupTitle">One-time setup needed</h2><p>Adding friends and invite links need a small database update.</p></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+      <div class="modal-head"><div><h2 id="setupTitle">One-time setup needed</h2><p>This feature needs a small database update.</p></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
       <ol class="steps">
         <li><button id="copySql" class="button primary small" type="button">1. Copy the SQL</button></li>
         <li><a id="openSqlEditor" class="button soft small" target="_blank" rel="noopener" href="https://supabase.com/dashboard/project/xywmsgocrdchctwatlfj/sql/new">2. Open Supabase SQL editor</a></li>
@@ -181,6 +181,19 @@
       <label class="field">Repeat it<input id="repeatPassword" type="password" autocomplete="new-password" minlength="8" required></label>
       <p id="passwordError" class="form-error" role="alert" hidden></p>
       <button id="passwordSave" class="button primary full" type="submit">Save password</button>
+    </form>
+  </div>
+
+  <!-- ============ Group settings ============ -->
+  <div class="modal-backdrop" id="groupSettingsModal" role="dialog" aria-modal="true" aria-labelledby="gsTitle" hidden>
+    <form class="modal small" id="groupSettingsForm">
+      <div class="modal-head"><div><h2 id="gsTitle">Group settings</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+      <label class="field">Group name<input id="gsName" maxlength="80" required></label>
+      <button id="gsRename" class="button primary full" type="submit">Save name</button>
+      <button id="gsLeave" class="button soft full" type="button">Leave group</button>
+      <p id="gsLeaveHint" class="hint"></p>
+      <button id="gsDelete" class="button danger full" type="button">Delete group</button>
+      <p id="gsDeleteHint" class="hint"></p>
     </form>
   </div>
 
@@ -209,6 +222,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js?v=33"></script>
-  <script src="js/app.js?v=37"></script>
+  <script src="js/app.js?v=38"></script>
 </body>
 </html>

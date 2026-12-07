@@ -63,7 +63,8 @@ Settling up happens outside the app (cash, bank, UPI); there is no payment proce
 ## 5. Branches and deploying (GitHub Pages)
 - `v1-basic` is **v1**; `v2-bill-scan` is **v2** (scan a bill, by-item split, mic); `v3-statements` is **v3** (password reset, edit expense, search, statements). They are frozen backups; `main` holds the latest version and is where new work goes.
 - Pages can serve only one branch, so the site is published from a third branch, `gh-pages`: v1 at `https://vrskhr.github.io/spliteasy/` and v2 at `https://vrskhr.github.io/spliteasy/v2/`. One-time: GitHub → Settings → Pages → Branch **gh-pages** / `(root)` → Save.
-- `gh-pages` is a snapshot. After changing `v1-basic`, `v2-bill-scan` or `v3-statements`, rebuild it (ask Claude: "rebuild gh-pages") or the live site stays old.
+- Live addresses: the latest version (`main`) at the site root; older ones at `/v1/`, `/v2/`, `/v3/`.
+- `gh-pages` is a snapshot. After changing `main`, rebuild it (ask Claude: "rebuild gh-pages") or the live site stays old.
 - Both versions use the same database and the same sign-in.
 
 ## 6. Put it on your iPhone

@@ -5,7 +5,7 @@ const money = cents => currency.format(Math.abs(cents) / 100);
 // "+$50.00" / "−$25.00": the sign shows which way a balance moved.
 const signedMoney = cents => `${cents > 0 ? '+' : cents < 0 ? '−' : ''}${money(cents)}`;
 const today = () => new Date().toISOString().slice(0, 10);
-const shortDate = d => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+const shortDate = d => new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
 const initials = name => String(name).trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';
 const AVATAR_COLORS = [['#e8c2ad', '#603c2c'], ['#c9d8f2', '#344968'], ['#d6e0a0', '#46552c'], ['#f2bd74', '#4c3422'], ['#d9c8ee', '#4d3a69'], ['#bfe3d8', '#1f5a47']];
 function avatar(id, size = '') {

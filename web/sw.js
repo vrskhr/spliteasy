@@ -1,7 +1,7 @@
 // Network-first for our own files so an edit/deploy is never stuck behind a stale cache;
 // the cache is only a fallback when offline.
-const CACHE_NAME = 'spliteasy-shell-v37';
-const APP_SHELL = ['./', './index.html', './css/style.css', './js/app.js', './supabase-config.js', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'spliteasy-shell-v38';
+const APP_SHELL = ['./', './index.html', './css/style.css', './js/app.js', './supabase-config.js', './manifest.json', './icon.svg', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));

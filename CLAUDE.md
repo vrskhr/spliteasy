@@ -57,6 +57,10 @@ Per member: `+= amount` if they paid, `-= share` per share. `groupNet()` is per 
 - **Search and CSV export** (`search.ts`): filters on All expenses; "Export CSV" there and on a group page.
 - **Statements** (`statement.ts`): Friend page "Send statement" (share sheet or copy) and "Download Excel" (`core/xlsx.ts`, a small built-in .xlsx writer; +green / −red) cover only what is between you and that friend; an expense has "Share this bill".
 
+## v4 additions (on `main`)
+- **Group settings** (`group-settings.ts`, migration `006`): admins rename/delete; members leave when their balance is zero. Expenses involving someone who left are locked (no edit/delete).
+- PNG icons (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) rendered from `icon.svg`. Dates are US format.
+
 ## Conventions and rules
 - **Money is integer cents (`amount_cents`)**, never floats. Convert with `Math.round(x * 100)`. `equalShares()` spreads the remainder one cent at a time.
 - **Never put the Supabase secret / `service_role` key, the DB password or the Groq key in tracked files or the browser.** Only the publishable key is public. If a secret appears in chat, tell the user to rotate it. (The DB password in `.env` was rejected on the last attempt, so it may already be rotated.)
@@ -64,14 +68,14 @@ Per member: `+= amount` if they paid, `-= share` per share. `groupNet()` is per 
 - Schema changes: add a numbered file under `supabase/migrations/` (keep it re-runnable), apply with the Supabase MCP `apply_migration`, then run `npm run build` so `web/sql/` gets the copy. Deploy functions with `deploy_edge_function`.
 - Render user text with `textContent` or `esc()`; the AI Markdown renderer escapes first.
 - No runtime dependencies. Edit `src/**/*.ts`, then run `npm run typecheck` and `npm run build`, and commit the regenerated `web/js/app.js`. Style: 2-space indent, single quotes, small named functions, `$('id')` helper (returns `any`). Types for data live in `src/types.ts`; `strict` is off.
-- **Bump cache-busters** when shell files change: `?v=N` on `css/style.css`, `supabase-config.js` and `js/app.js` in `web/index.html`, and `CACHE_NAME` in `web/sw.js` (currently v37).
+- **Bump cache-busters** when shell files change: `?v=N` on `css/style.css`, `supabase-config.js` and `js/app.js` in `web/index.html`, and `CACHE_NAME` in `web/sw.js` (currently v38).
 - AI can only add (propose) and rename/re-date; it never deletes or changes amounts. Every AI write needs an explicit Confirm click.
 
 ## Branches and deployment
 - `main` = **the latest version; do all new work here**. When a version is finished, save it as a backup branch (`vN-name`); backup branches stay frozen.
 - `v3-statements` = backup of v3: v2 plus password reset, edit expense, search and CSV export; deployed at https://vrskhr.github.io/spliteasy/v3/.
 - `v1-basic` (backup) = **v1** (no bill scan). `v2-bill-scan` = **v2** (scan a bill, by-item split, mic button). They are kept **separate on purpose; do not merge unless the user asks**.
-- GitHub Pages serves one branch only, so the live site is built from `gh-pages`: v1 at the root (https://vrskhr.github.io/spliteasy/) and v2 in `/v2/` (https://vrskhr.github.io/spliteasy/v2/). `gh-pages` is a **snapshot**: rebuild it (orphan branch; `git archive v1-basic` into the root and `git archive v2-bill-scan web` into `v2/` with `--strip-components=1`, and the same for `v3-statements` into `v3/` (v2's and v3's deployable folder is `web/`; `v1-basic` still has the old flat layout at its root), add `.nojekyll`, force-push) after changing any version branch, or the live site goes stale. Pages must be set to Settings → Pages → Branch `gh-pages` / root (done by the user in the GitHub UI; the `gh` CLI is not installed).
+- GitHub Pages serves one branch only, so the live site is built from `gh-pages`: **latest (`main`) at the root** (https://vrskhr.github.io/spliteasy/), backups at `/v1/`, `/v2/`, `/v3/`. `gh-pages` is a **snapshot**: rebuild it (orphan branch; `git archive main web` into the root with `--strip-components=1`; `git archive v1-basic` into `v1/` (old flat layout); `git archive v2-bill-scan web` and `v3-statements web` into `v2/`, `v3/` with `--strip-components=1`; add `.nojekyll`; force-push with lease). Pages setting: branch `gh-pages` / root (changed by the user in the GitHub UI; `gh` is not installed).
 - Both versions share one Supabase project/database and the same `spliteasy-auth` session. v2 needs no schema change beyond `004`; deploy `ai-bill` for scanning.
 - Commits made by Claude end with the `Co-Authored-By` line from the harness.
 
@@ -85,7 +89,6 @@ Per member: `+= amount` if they paid, `-= share` per share. `groupNet()` is per 
 ## Known gaps / roadmap
 - AI cannot change amounts/payers/splits or delete (use the expense screen; editing there is v3 only).
 - No percentage/shares split, no push notifications, no multi-currency.
-- iPhone install uses `icon.svg`; iOS prefers a 180×180 PNG apple-touch-icon.
 - Email confirmation is **off** in this project's Supabase; turn it on again before a public launch (the built-in mailer has a low rate limit).
 - v2 and v3 are not merged into `v1-basic`; `gh-pages` must be rebuilt by hand.
 - Rotate any secrets that were ever pasted into chat (DB password, `sb_secret_…`, Groq key).

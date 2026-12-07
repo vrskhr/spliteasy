@@ -23,6 +23,7 @@
     "src/features/data.ts",
     "src/features/pages.ts",
     "src/features/groups.ts",
+    "src/features/group-settings.ts",
     "src/features/setup.ts",
     "src/features/chat.ts",
     "src/features/voice.ts",

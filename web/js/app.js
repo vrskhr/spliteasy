@@ -74,7 +74,7 @@ const money = cents => currency.format(Math.abs(cents) / 100);
 // "+$50.00" / "−$25.00": the sign shows which way a balance moved.
 const signedMoney = cents => `${cents > 0 ? '+' : cents < 0 ? '−' : ''}${money(cents)}`;
 const today = () => new Date().toISOString().slice(0, 10);
-const shortDate = d => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+const shortDate = d => new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
 const initials = name => String(name).trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';
 const AVATAR_COLORS = [['#e8c2ad', '#603c2c'], ['#c9d8f2', '#344968'], ['#d6e0a0', '#46552c'], ['#f2bd74', '#4c3422'], ['#d9c8ee', '#4d3a69'], ['#bfe3d8', '#1f5a47']];
 function avatar(id, size = '') {
@@ -289,7 +289,7 @@ function showApp(user) {
     $('meName').textContent = name;
     $('meEmail').textContent = user.email || '';
     $('meAvatar').textContent = initials(name);
-    $('todayLabel').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    $('todayLabel').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 function updateAuthMode() {
     const up = authMode === 'signup', forgot = authMode === 'forgot';
@@ -474,6 +474,13 @@ async function loadData() {
         amount_cents: Number(e.amount_cents),
         shares: (e.shares || []).map(s => ({ user_id: s.user_id, amount_cents: Number(s.amount_cents) }))
     }));
+    // People who left a group still appear in its old expenses: fetch their names too.
+    const gone = [...new Set(expenses.flatMap(e => [e.paid_by, ...e.shares.map(s => s.user_id)]))].filter(id => !people[id]);
+    if (gone.length) {
+        const { data } = await client.from('profiles').select('id, display_name, email').in('id', gone);
+        for (const p of data || [])
+            people[p.id] = { name: p.display_name || p.email || 'Member', email: p.email || '', placeholder: false };
+    }
     if (page === 'group' && !groupById(groupId)) {
         page = 'groups';
         groupId = null;
@@ -680,7 +687,7 @@ function renderGroup() {
         ? `<p class="invite-result">${esc(invite.url)}</p><div class="detail-head" style="margin-top:-4px"><button class="button primary small" data-act="copy-invite">Copy link</button>${navigator.share ? '<button class="button soft small" data-act="share-invite">Share…</button>' : ''}</div>` : '';
     return `<button class="back" data-nav="groups">← All groups</button>
     <div class="detail-head"><div class="grp"><span class="group-art c${idx % 3}">${['⌂', '✳', '☕'][idx % 3]}</span><div><h2>${esc(g.name)}</h2><span class="muted">${g.members.length} ${g.members.length === 1 ? 'person' : 'people'}</span></div></div>
-      <div class="btn-group"><button class="button soft small" data-act="add-friend">+ Add a friend</button> <button class="button soft small" data-act="invite">Invite link</button> <button class="button primary small" data-act="add-expense">+ Add expense</button></div></div>
+      <div class="btn-group"><button class="button soft small" data-act="add-friend">+ Add a friend</button> <button class="button soft small" data-act="invite">Invite link</button> <button class="button soft small" data-act="group-settings">Settings</button> <button class="button primary small" data-act="add-expense">+ Add expense</button></div></div>
     ${inviteBox}
     <div class="detail-grid">
       <div><div class="section-head"><h3>Expenses</h3>${list.length ? '<button data-act="export-group">Export CSV</button>' : ''}</div><div class="list">${list.length ? list.map(e => expenseRow(e, false)).join('') : '<div class="empty">No expenses yet.</div>'}</div></div>
@@ -697,7 +704,7 @@ async function openExpense(id) {
     const rows = e.shares.map(s => `<div class="tree-row">${avatar(s.user_id, 'sm')}<div class="grow">${s.user_id === e.paid_by ? `${esc(nameOf(s.user_id))} ${s.user_id === me.id ? 'keep' : 'keeps'} their share` : `${esc(nameOf(s.user_id))} ${s.user_id === me.id ? 'owe' : 'owes'}`}</div><b>${money(s.amount_cents)}</b></div>`).join('');
     $('detailBody').innerHTML = `<div class="modal-head"><div></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
     <div class="bill-top"><div><h2>${esc(e.description)}</h2><span class="pill" style="margin:0">${esc(g?.name || '')}</span></div><div class="bill-amount">${money(e.amount_cents)}</div></div>
-    <div class="bill-meta">${new Date(`${e.expense_date}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+    <div class="bill-meta">${new Date(`${e.expense_date}T00:00:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
     ${e.receipt_path ? '<img id="billPhoto" class="bill-photo" alt="Bill photo" hidden><div id="billPhotoNote" class="no-photo">Loading photo…</div>' : '<div class="no-photo">📷 No bill photo</div>'}
     <div class="tree-row">${avatar(e.paid_by)}<div class="grow"><b>${esc(nameOf(e.paid_by))}</b> paid ${money(e.amount_cents)}</div></div>
     <div class="tree">${rows}</div>
@@ -721,7 +728,11 @@ async function openExpense(id) {
 }
 async function deleteExpense(id) {
     const e = expenses.find(x => x.id === id);
-    if (!e || !confirm('Delete this expense for everyone in the group?'))
+    if (!e)
+        return;
+    if (!peopleStillThere(e))
+        return showToast('Someone on this expense has left the group, so it is locked.');
+    if (!confirm('Delete this expense for everyone in the group?'))
         return;
     const { data, error } = await client.from('expenses').delete().eq('id', id).select('id');
     if (error)
@@ -823,6 +834,90 @@ async function copyInvite() {
     }
     showToast('Invite link copied. Send it to your friend.');
 }
+// Group settings: rename, leave or delete a group.
+/* ---------------- group settings ---------------- */
+let settingsGroupId = null;
+const isAdmin = (g) => g.members.some(m => m.id === me.id && m.role === 'admin');
+// Everyone on the expense (payer and shares) is still in its group.
+function peopleStillThere(e) {
+    const ids = new Set((groupById(e.group_id)?.members || []).map(m => m.id));
+    return ids.has(e.paid_by) && e.shares.every(s => ids.has(s.user_id));
+}
+function openGroupSettings() {
+    const g = groupById(groupId);
+    if (!g)
+        return;
+    settingsGroupId = g.id;
+    const admin = isAdmin(g), balance = groupNet(g.id)[me.id] || 0;
+    const others = g.members.some(m => m.id !== me.id && !people[m.id]?.placeholder);
+    $('gsName').value = g.name;
+    $('gsRename').hidden = !admin;
+    $('gsDelete').hidden = !admin;
+    $('gsLeave').disabled = balance !== 0 || !others;
+    $('gsLeaveHint').textContent = balance !== 0 ? `Settle up first: ${balance > 0 ? 'you are owed' : 'you owe'} ${money(balance)}.`
+        : !others ? 'You are the only person with an account here, so you can only delete the group.'
+            : 'Past expenses stay. Your share of them is already settled.';
+    $('gsDeleteHint').textContent = admin ? 'Removes its expenses and chat for everyone. This cannot be undone.' : 'Only a group admin can rename or delete this group.';
+    openModal('groupSettingsModal');
+}
+// Run one of the group functions; shows the one-time setup steps if the database is not updated yet.
+async function groupAction(name, args, done, leaving) {
+    const { error } = await client.rpc(name, args);
+    if (error) {
+        if (/schema cache/i.test(error.message)) {
+            closeModals();
+            openSetup('006_group_management.sql');
+            return false;
+        }
+        showToast(error.message);
+        return false;
+    }
+    closeModals();
+    if (leaving) {
+        if (chat.groupId === settingsGroupId) {
+            closeChat();
+            chat.groupId = null;
+        }
+        go('groups');
+    }
+    await loadData();
+    render();
+    showToast(done);
+    return true;
+}
+function renameGroup(event) {
+    event.preventDefault();
+    const name = $('gsName').value.trim();
+    if (name)
+        groupAction('rename_group', { p_group_id: settingsGroupId, p_name: name }, 'Group renamed.', false);
+}
+function leaveGroup() {
+    const g = groupById(settingsGroupId);
+    if (!g || !confirm(`Leave “${g.name}”? You will need a new invite link to come back.`))
+        return;
+    groupAction('leave_group', { p_group_id: g.id }, `You left “${g.name}”.`, true);
+}
+async function deleteGroup() {
+    const g = groupById(settingsGroupId);
+    if (!g)
+        return;
+    const open = Object.values(groupNet(g.id)).some(v => v !== 0);
+    const typed = prompt(`${open ? 'Some balances are NOT settled. ' : ''}This deletes “${g.name}”, its expenses and its chat for everyone.\n\nType the group name to confirm:`);
+    if (typed === null)
+        return;
+    if (typed.trim() !== g.name)
+        return showToast('The name did not match, so nothing was deleted.');
+    const photos = expenses.filter(e => e.group_id === g.id && e.receipt_path).map(e => e.receipt_path);
+    // Photos can only be removed while the group exists, so first check that migration 006 is installed.
+    const check = await client.rpc('expense_people_present', { p_expense_id: g.id });
+    if (check.error && /schema cache/i.test(check.error.message)) {
+        closeModals();
+        return openSetup('006_group_management.sql');
+    }
+    if (photos.length)
+        await client.storage.from(RECEIPT_BUCKET).remove(photos);
+    await groupAction('delete_group', { p_group_id: g.id }, `“${g.name}” was deleted.`, true);
+}
 // One-time database update popup (shows the SQL migration to run).
 /* ---------------- one-time database update ---------------- */
 const needsSetup = error => /add_placeholder_member|claim_placeholder|schema cache|gen_random_bytes/i.test(error?.message || '');
@@ -844,8 +939,8 @@ async function copySetupSql() {
 // Group chat and the Ask AI tab (answers, add/rename proposal cards).
 /* ---------------- group chat ---------------- */
 const chat = { groupId: null, msgs: [], open: false, unread: 0, ready: true, mode: 'group', ai: [], thinking: false };
-const timeOf = iso => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-const dayOf = iso => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+const timeOf = iso => new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+const dayOf = iso => new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
 /* ---- AI assistant tab: ask about your balances and expenses ---- */
 const AI_SUGGESTIONS = ['Who owes me the most?', 'Summarize my spending', 'Add dinner 1200 paid by me, split equally', 'How much have I paid in total?'];
 function buildContext() {
@@ -2005,6 +2100,8 @@ function openEditForm(id) {
     const g = e && groupById(e.group_id);
     if (!g)
         return;
+    if (!peopleStillThere(e))
+        return showToast('Someone on this expense has left the group, so it is locked.');
     closeModals();
     clearExpenseForm();
     setFormMode(e);
@@ -2226,6 +2323,9 @@ function init() {
     $('authForm').addEventListener('submit', handleAuthSubmit);
     $('forgotButton').addEventListener('click', () => { authMode = 'forgot'; linkError = ''; updateAuthMode(); });
     $('passwordForm').addEventListener('submit', saveNewPassword);
+    $('groupSettingsForm').addEventListener('submit', renameGroup);
+    $('gsLeave').addEventListener('click', leaveGroup);
+    $('gsDelete').addEventListener('click', deleteGroup);
     $('page').addEventListener('input', filtersChanged);
     $('signOutButton').addEventListener('click', signOut);
     $('navAccount').addEventListener('click', () => { if (confirm(`Sign out of ${me?.email || 'SplitEasy'}?`))
@@ -2351,6 +2451,8 @@ function init() {
             downloadStatement();
         else if (act === 'share-bill')
             shareBill(id);
+        else if (act === 'group-settings')
+            openGroupSettings();
         else if (act === 'invite')
             makeInvite();
         else if (act === 'copy-invite')

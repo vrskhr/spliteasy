@@ -1,8 +1,8 @@
 // Group chat and the Ask AI tab (answers, add/rename proposal cards).
 /* ---------------- group chat ---------------- */
 const chat = { groupId: null, msgs: [], open: false, unread: 0, ready: true, mode: 'group', ai: [], thinking: false };
-const timeOf = iso => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-const dayOf = iso => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+const timeOf = iso => new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+const dayOf = iso => new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
 
 /* ---- AI assistant tab: ask about your balances and expenses ---- */
 const AI_SUGGESTIONS = ['Who owes me the most?', 'Summarize my spending', 'Add dinner 1200 paid by me, split equally', 'How much have I paid in total?'];
